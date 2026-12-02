@@ -306,28 +306,32 @@ export function PanoramaStage({
             onClick={() => handleZoomBtn(0.2)}
             title="Zoom In"
             aria-label="Zoom In"
-            className="w-9 h-9 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
           >
-            <ZoomIn className="w-4 h-4" />
+            <ZoomIn className="w-5 h-5" />
           </button>
           <button
             type="button"
             onClick={() => handleZoomBtn(-0.2)}
             title="Zoom Out"
             aria-label="Zoom Out"
-            className="w-9 h-9 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
           >
-            <ZoomOut className="w-4 h-4" />
+            <ZoomOut className="w-5 h-5" />
           </button>
           <button
             type="button"
             onClick={handleResetCam}
-            title="Reset Camera"
-            aria-label="Reset Camera"
-            className="w-9 h-9 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            title="Reset Camera (Locate)"
+            aria-label="Reset Camera to center"
+            className="w-10 h-10 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
           >
-            <LocateFixed className="w-4 h-4" />
+            <LocateFixed className="w-5 h-5" />
           </button>
+        </div>
+
+        <div className="bg-white/90 backdrop-blur-md border border-sky-200 rounded-xl px-2.5 py-1 text-[10px] font-medium text-slate-600 shadow-sm whitespace-nowrap">
+          Zoom {Math.round(zoom * 100)}%
         </div>
 
         <div className="hidden sm:block bg-white/95 backdrop-blur-md border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
