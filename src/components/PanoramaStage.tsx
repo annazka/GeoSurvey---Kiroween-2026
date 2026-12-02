@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LocateFixed, ZoomIn, ZoomOut } from 'lucide-react';
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import type { GameRound } from '../data/gameData';
 import { soundEngine } from '../lib/audio';
 
@@ -147,15 +147,13 @@ export function PanoramaStage({
     const delta = e.deltaY < 0 ? 0.14 : -0.14;
     const nextZoom = Math.max(1.0, Math.min(2.3, zoom + delta));
     setZoom(nextZoom);
-    const clamped = clampPan(pan.x, pan.y, nextZoom);
-    setPan(clamped);
+    updatePan(pan.x, pan.y, nextZoom);
   };
 
   const handleZoomBtn = (delta: number) => {
     const nextZoom = Math.max(1.0, Math.min(2.3, zoom + delta));
     setZoom(nextZoom);
-    const clamped = clampPan(pan.x, pan.y, nextZoom);
-    setPan(clamped);
+    updatePan(pan.x, pan.y, nextZoom);
   };
 
   const handleResetCam = () => {
@@ -299,14 +297,22 @@ export function PanoramaStage({
       )}
 
       {/* Bottom-Left Camera Controls (Happy bright UI for Maps 1–3) */}
-      <div className="fixed bottom-4 left-4 z-30 flex flex-col gap-2">
-        <div className="bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl p-1.5 shadow-lg flex flex-col gap-1">
+      <div
+        className="fixed bottom-4 left-4 z-30 flex w-fit flex-col items-start gap-2"
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerMove={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+        onPointerCancel={(e) => e.stopPropagation()}
+        onWheel={(e) => e.stopPropagation()}
+      >
+        <div className="w-fit bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl p-1 shadow-lg flex flex-col gap-0.5">
           <button
             type="button"
             onClick={() => handleZoomBtn(0.2)}
             title="Zoom In"
             aria-label="Zoom In"
-            className="w-9 h-9 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            disabled={zoom >= 2.3}
+            className="w-11 h-11 rounded-xl hover:bg-sky-50 text-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer active:scale-95"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -315,19 +321,24 @@ export function PanoramaStage({
             onClick={() => handleZoomBtn(-0.2)}
             title="Zoom Out"
             aria-label="Zoom Out"
-            className="w-9 h-9 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            disabled={zoom <= 1.0}
+            className="w-11 h-11 rounded-xl hover:bg-sky-50 text-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer active:scale-95"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={handleResetCam}
-            title="Reset Camera"
-            aria-label="Reset Camera"
-            className="w-9 h-9 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            title="Reset View"
+            aria-label="Reset view to center"
+            className="w-11 h-11 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
           >
-            <LocateFixed className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" />
           </button>
+        </div>
+
+        <div className="bg-white/90 backdrop-blur-md border border-sky-200 rounded-xl px-2 py-0.5 text-[10px] font-medium text-slate-600 shadow-sm whitespace-nowrap">
+          Zoom {Math.round(zoom * 100)}%
         </div>
 
         <div className="hidden sm:block bg-white/95 backdrop-blur-md border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
