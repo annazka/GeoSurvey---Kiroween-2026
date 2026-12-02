@@ -301,7 +301,7 @@ export default function App() {
       {horrorUI ? (
         <header className="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
           {/* Ultra-minimal frameless left status */}
-          <div className="pointer-events-auto flex items-center gap-2.5 text-xs text-zinc-300/90 drop-shadow-[0_2px_8px_rgba(0,0,0,1)]">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-white/25 bg-zinc-950/25 px-3 py-2 text-xs text-white shadow-[0_8px_28px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-2xl backdrop-saturate-150 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
             <button
               type="button"
               onClick={() => {
@@ -325,14 +325,14 @@ export default function App() {
           </div>
 
           {/* Ultra-minimal translucent edge controls */}
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="pointer-events-auto flex items-center gap-1.5 rounded-xl border border-white/25 bg-zinc-950/25 p-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-2xl backdrop-saturate-150">
             <button
               type="button"
               onClick={() => setNotebookOpen((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-data font-semibold backdrop-blur-sm transition-colors cursor-pointer ${
                 notebookOpen
-                  ? 'bg-rose-950/90 text-rose-100 border border-rose-700/60'
-                  : 'bg-black/45 hover:bg-black/75 text-zinc-300 border border-white/10'
+                  ? 'bg-rose-500/25 text-rose-100 border border-rose-300/30 shadow-inner shadow-rose-200/10'
+                  : 'bg-white/5 hover:bg-white/12 text-zinc-200 border border-white/10'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -348,8 +348,8 @@ export default function App() {
               aria-label="Toggle High Beam"
               className={`w-8 h-8 rounded-lg backdrop-blur-sm border flex items-center justify-center transition-colors cursor-pointer ${
                 focusOrFlashlightOn
-                  ? 'bg-zinc-200 text-zinc-950 border-white'
-                  : 'bg-black/45 hover:bg-black/75 text-zinc-300 border-white/10'
+                  ? 'bg-white/75 text-zinc-950 border-white shadow-lg shadow-white/10'
+                  : 'bg-white/5 hover:bg-white/12 text-zinc-200 border-white/10'
               }`}
             >
               <Flashlight className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export default function App() {
               type="button"
               onClick={handleToggleSound}
               aria-label={soundOn ? 'Mute sound' : 'Unmute sound'}
-              className="w-8 h-8 rounded-lg bg-black/45 hover:bg-black/75 backdrop-blur-sm border border-white/10 text-zinc-300 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/12 backdrop-blur-sm border border-white/10 text-zinc-200 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {soundOn ? (
                 <Volume2 className="w-3.5 h-3.5" />
@@ -372,46 +372,46 @@ export default function App() {
       ) : (
         <header className="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2.5 pointer-events-none">
           {/* Left: Brand & Round Progress */}
-          <div className="pointer-events-auto bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl shadow-lg px-3.5 py-2 flex items-center gap-3">
+          <div className="pointer-events-auto bg-slate-950/30 backdrop-blur-md border border-white/20 rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] px-3 py-1.5 flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => {
                 soundEngine.stopAmbience();
                 setPhase('TITLE_MENU');
               }}
-              className="font-display text-sm sm:text-base font-extrabold tracking-tight text-sky-900 hover:text-emerald-600 transition-colors whitespace-nowrap cursor-pointer"
+              className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white hover:text-emerald-200 transition-colors whitespace-nowrap cursor-pointer drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
             >
               GeoSurvey
             </button>
-            <span className="h-4 w-px bg-sky-200" aria-hidden="true" />
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 whitespace-nowrap">
-              <span className="font-mono-data font-bold text-emerald-600">
+            <span className="h-4 w-px bg-white/25" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-white/80 whitespace-nowrap">
+              <span className="font-mono-data font-bold text-emerald-200">
                 Round {currentRound.id}/5
               </span>
-              <span aria-hidden="true" className="hidden sm:inline text-slate-300">
+              <span aria-hidden="true" className="hidden sm:inline text-white/35">
                 ·
               </span>
-              <span className="hidden sm:inline text-slate-500">{currentRound.modeBadge}</span>
+              <span className="hidden sm:inline text-white/65">{currentRound.modeBadge}</span>
             </div>
           </div>
 
           {/* Center: Compact Compass */}
-          <div className="pointer-events-auto hidden lg:flex items-center gap-2 bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl px-3.5 py-2 shadow-lg text-xs font-medium text-slate-700">
-            <Compass className="w-4 h-4 text-sky-500 shrink-0" />
+          <div className="pointer-events-auto hidden lg:flex items-center gap-2 bg-slate-950/30 backdrop-blur-md border border-white/20 rounded-xl px-3 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] text-xs font-semibold text-white">
+            <Compass className="w-4 h-4 text-sky-200 shrink-0" />
             <span className="font-mono-data font-semibold whitespace-nowrap">
               HDG {String(heading).padStart(3, '0')}° {compassDir(heading)}
             </span>
           </div>
 
           {/* Right: Clues, Score, Focus Lens & Sound */}
-          <div className="pointer-events-auto bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl shadow-lg px-2.5 py-1.5 flex items-center gap-2">
+          <div className="pointer-events-auto bg-slate-950/30 backdrop-blur-md border border-white/20 rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] px-2 py-1 flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setNotebookOpen((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 notebookOpen
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                  ? 'bg-amber-300/20 backdrop-blur-md text-amber-50 border border-amber-100/25 shadow-inner shadow-amber-100/10'
+                  : 'bg-white/8 hover:bg-white/15 text-white/90 border border-white/15 backdrop-blur-md'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -420,9 +420,9 @@ export default function App() {
               </span>
             </button>
 
-            <div className="hidden sm:flex flex-col text-right px-2 border-x border-sky-100">
-              <span className="text-[10px] font-medium leading-none text-slate-400">Score</span>
-              <span className="font-mono-data text-xs font-bold mt-0.5 text-slate-900">
+            <div className="hidden sm:flex flex-col text-right px-2 border-x border-white/20">
+              <span className="text-[10px] font-medium leading-none text-white/60">Score</span>
+              <span className="font-mono-data text-xs font-bold mt-0.5 text-white">
                 {totalScore.toLocaleString('en-US')}
               </span>
             </div>
@@ -433,8 +433,8 @@ export default function App() {
               title="Press F to toggle"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 focusOrFlashlightOn
-                  ? 'bg-sky-600 text-white shadow-sm'
-                  : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200'
+                  ? 'bg-sky-300/20 text-white border border-sky-100/30 shadow-inner shadow-sky-100/10 backdrop-blur-md'
+                  : 'bg-white/8 hover:bg-white/15 text-white/90 border border-white/15 backdrop-blur-md'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -445,7 +445,7 @@ export default function App() {
               type="button"
               onClick={handleToggleSound}
               aria-label={soundOn ? 'Mute sound' : 'Unmute sound'}
-              className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 backdrop-blur-sm border border-white/15 text-white/90 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               {soundOn ? (
                 <Volume2 className="w-4 h-4 text-emerald-600" />
@@ -459,14 +459,14 @@ export default function App() {
 
       {/* Map Lock / Unlock Notification in Panorama Mode */}
       {!horrorUI && sealWhisper && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-slate-900/92 text-white text-xs font-semibold shadow-xl pointer-events-none text-center max-w-md">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-xl bg-slate-950/40 border border-white/20 text-white text-xs font-semibold shadow-lg shadow-black/20 backdrop-blur-md pointer-events-none text-center max-w-md">
           {sealWhisper}
         </div>
       )}
 
       {/* Quiet Clue Discovered Toast (only in Panorama mode so Horror stays clean & unobstructed) */}
       {!horrorUI && clueToast && (
-        <div className="fixed top-16 right-3 z-40 px-3.5 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold shadow-lg pointer-events-none">
+        <div className="fixed top-16 right-3 z-40 px-3 py-1 rounded-xl bg-emerald-950/35 border border-white/20 text-white text-xs font-semibold shadow-lg shadow-black/20 backdrop-blur-md pointer-events-none">
           {clueToast}
         </div>
       )}
@@ -474,35 +474,19 @@ export default function App() {
       {/* Clue Notebook Popover */}
       {notebookOpen && (
         <div
-          className={`fixed top-14 right-3 z-40 w-[min(350px,calc(100vw-24px))] backdrop-blur-md shadow-2xl overflow-hidden ${
-            horrorUI
-              ? 'rounded-xl bg-zinc-950/95 border border-white/12'
-              : 'rounded-2xl bg-white/98 border border-sky-200'
-          }`}
+          className="fixed top-14 right-3 z-40 w-[min(350px,calc(100vw-24px))] rounded-xl border border-white/20 bg-slate-950/45 backdrop-blur-md shadow-2xl shadow-black/20 overflow-hidden"
         >
           <div
-            className={`px-4 py-2.5 border-b flex items-center justify-between ${
-              horrorUI
-                ? 'bg-black/80 border-white/10'
-                : 'bg-gradient-to-r from-amber-50 to-sky-50 border-sky-100'
-            }`}
+            className="px-4 py-2.5 bg-white/5 border-b border-white/15 flex items-center justify-between"
           >
-            <span
-              className={`font-display text-sm font-bold ${
-                horrorUI ? 'text-zinc-100' : 'text-slate-900'
-              }`}
-            >
+            <span className="font-display text-sm font-bold text-white">
               Evidence Notes · Round {currentRound.id}
             </span>
             <button
               type="button"
               onClick={() => setNotebookOpen(false)}
               aria-label="Close clue notes"
-              className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
-                horrorUI
-                  ? 'hover:bg-white/10 text-zinc-400'
-                  : 'hover:bg-white text-slate-500'
-              }`}
+              className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:bg-white/10 text-white/70"
             >
               <X className="w-4 h-4" />
             </button>
@@ -510,11 +494,7 @@ export default function App() {
 
           <div className="p-3.5 max-h-72 overflow-y-auto space-y-2.5">
             {discoveredClues.length === 0 ? (
-              <p
-                className={`text-xs leading-relaxed ${
-                  horrorUI ? 'text-zinc-400' : 'text-slate-500'
-                }`}
-              >
+              <p className="text-xs leading-relaxed text-white/70">
                 {isPointClick
                   ? 'No evidence uncovered yet. Sweep your flashlight over objects and doorways to inspect them.'
                   : 'No clues found yet. Toggle Focus Lens (F) and sweep over the scenery to uncover all clues.'}
@@ -523,24 +503,14 @@ export default function App() {
               discoveredClues.map((clue, idx) => (
                 <div
                   key={clue.id}
-                  className={`p-3 rounded-xl border ${
-                    horrorUI
-                      ? 'bg-black/60 border-rose-950/80'
-                      : 'bg-amber-50/70 border-amber-200/80'
-                  }`}
+                  className="p-3 rounded-xl border border-white/15 bg-white/5 backdrop-blur-md"
                 >
                   <div
-                    className={`text-[11px] font-semibold ${
-                      horrorUI ? 'text-rose-400/90' : 'text-amber-800'
-                    }`}
+                    className="text-[11px] font-semibold text-sky-100"
                   >
                     0{idx + 1}. {clue.title}
                   </div>
-                  <div
-                    className={`mt-1 font-mono-data text-xs font-bold ${
-                      horrorUI ? 'text-zinc-100' : 'text-slate-900'
-                    }`}
-                  >
+                  <div className="mt-1 font-mono-data text-xs font-bold text-white">
                     {clue.text}
                   </div>
                 </div>
