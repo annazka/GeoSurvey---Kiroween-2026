@@ -114,7 +114,7 @@ export function FloatingWorldMinimap({
       .append('path')
       .datum({ type: 'Sphere' as const })
       .attr('d', path)
-      .attr('fill', horrorMode ? '#090b10' : '#bae6fd');
+      .attr('fill', horrorMode ? 'rgba(9,11,16,0.68)' : 'rgba(186,230,253,0.68)');
 
     rootG
       .append('path')
@@ -250,7 +250,7 @@ export function FloatingWorldMinimap({
         <button
           type="button"
           onClick={handleLockedClick}
-          className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap rounded-lg bg-black/78 hover:bg-rose-950/75 backdrop-blur-sm border border-rose-900/60 text-rose-200/90 shadow-[0_8px_28px_rgba(0,0,0,0.9)] ${
+          className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap rounded-lg bg-zinc-950/35 hover:bg-zinc-950/50 backdrop-blur-2xl backdrop-saturate-150 border border-rose-100/30 text-white shadow-[0_8px_28px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300/60 ${
             sealShaking ? 'seal-shake' : ''
           }`}
         >
@@ -272,8 +272,8 @@ export function FloatingWorldMinimap({
           onClick={() => setCollapsed(false)}
           className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap ${
             horrorMode
-              ? 'rounded-lg bg-rose-950/90 hover:bg-rose-900 backdrop-blur-md border border-rose-500/60 text-rose-50 shadow-[0_0_24px_rgba(225,29,72,0.4)]'
-              : 'rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-[0_10px_28px_rgba(16,185,129,0.38)]'
+              ? 'rounded-lg bg-slate-950/35 hover:bg-slate-950/45 backdrop-blur-md border border-white/20 text-white shadow-[0_8px_24px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.16)]'
+              : 'rounded-lg bg-slate-950/35 hover:bg-slate-950/45 backdrop-blur-md border border-white/20 text-white shadow-[0_8px_24px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.16)]'
           }`}
         >
           <MapIcon className="w-4 h-4 shrink-0" />
@@ -293,33 +293,19 @@ export function FloatingWorldMinimap({
   return (
     <aside
       aria-label="World Guess Map"
-      className={`fixed bottom-3 right-3 z-40 flex flex-col overflow-hidden backdrop-blur-md transition-all duration-200 ${
-        horrorMode
-          ? 'rounded-xl bg-zinc-950/94 border border-rose-900/50 shadow-[0_18px_60px_rgba(0,0,0,0.95)]'
-          : 'rounded-2xl bg-white/96 border border-sky-200 shadow-[0_14px_38px_rgba(14,116,144,0.25)]'
-      } ${
+      className={`fixed bottom-3 right-3 z-40 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-slate-950/25 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-200 ${
         expanded
-          ? 'w-[min(560px,calc(100vw-24px))] h-[min(400px,calc(100vh-110px))]'
-          : 'w-[min(320px,calc(100vw-24px))] h-[230px]'
+          ? 'w-[min(500px,calc(100vw-24px))] h-[min(360px,calc(100vh-110px))]'
+          : 'w-[min(290px,calc(100vw-24px))] h-[205px]'
       }`}
     >
       {/* Map Header */}
       <div
-        className={`px-3 py-2 border-b flex items-center justify-between gap-2 ${
-          horrorMode
-            ? 'bg-black/85 border-white/10'
-            : 'bg-gradient-to-r from-sky-50 to-emerald-50 border-sky-100'
-        }`}
+        className="px-3 py-1.5 border-b border-white/15 bg-slate-950/20 flex items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <MapPin
-            className={`w-3.5 h-3.5 shrink-0 ${horrorMode ? 'text-rose-500' : 'text-orange-500'}`}
-          />
-          <span
-            className={`text-xs font-semibold truncate ${
-              horrorMode ? 'text-zinc-200' : 'text-slate-700'
-            }`}
-          >
+          <MapPin className="w-3.5 h-3.5 shrink-0 text-white/90" />
+          <span className="text-xs font-semibold truncate text-white">
             {hoverCountry || (guess ? 'Pin placed — click to move' : 'Click map to drop pin')}
           </span>
         </div>
@@ -330,11 +316,7 @@ export function FloatingWorldMinimap({
             onClick={() => handleZoom(1.5)}
             title="Zoom In Map"
             aria-label="Zoom In Map"
-            className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-              horrorMode
-                ? 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-zinc-300'
-                : 'bg-white hover:bg-sky-100 border-sky-200 text-slate-700'
-            }`}
+            className="w-7 h-7 rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:bg-white/16 flex items-center justify-center cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -343,11 +325,7 @@ export function FloatingWorldMinimap({
             onClick={() => handleZoom(0.66)}
             title="Zoom Out Map"
             aria-label="Zoom Out Map"
-            className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-              horrorMode
-                ? 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-zinc-300'
-                : 'bg-white hover:bg-sky-100 border-sky-200 text-slate-700'
-            }`}
+            className="w-7 h-7 rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:bg-white/16 flex items-center justify-center cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -356,11 +334,7 @@ export function FloatingWorldMinimap({
             onClick={() => setExpanded((prev) => !prev)}
             title={expanded ? 'Shrink Map' : 'Expand Map'}
             aria-label={expanded ? 'Shrink Map' : 'Expand Map'}
-            className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-              horrorMode
-                ? 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-zinc-300'
-                : 'bg-white hover:bg-emerald-100 border-sky-200 text-emerald-700'
-            }`}
+            className="w-7 h-7 rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:bg-white/16 flex items-center justify-center cursor-pointer"
           >
             {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -369,11 +343,7 @@ export function FloatingWorldMinimap({
             onClick={() => setCollapsed(true)}
             title="Hide Map"
             aria-label="Hide Map"
-            className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-              horrorMode
-                ? 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-zinc-400 hover:text-zinc-100'
-                : 'bg-white hover:bg-slate-100 border-sky-200 text-slate-600'
-            }`}
+            className="w-7 h-7 rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:bg-white/16 flex items-center justify-center cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -383,27 +353,21 @@ export function FloatingWorldMinimap({
       {/* Interactive D3 Map Canvas */}
       <div
         ref={containerRef}
-        className={`relative flex-1 w-full overflow-hidden ${
-          horrorMode ? 'bg-[#090b10]' : 'bg-sky-200'
-        }`}
+        className="relative flex-1 w-full overflow-hidden bg-transparent"
       >
         <svg ref={svgRef} className="w-full h-full block cursor-crosshair select-none" />
       </div>
 
       {/* Guess Footer */}
       <div
-        className={`px-3 py-2 border-t flex items-center justify-between gap-2.5 ${
-          horrorMode ? 'bg-black/90 border-white/10' : 'bg-white border-sky-100'
-        }`}
+        className="px-3 py-1.5 border-t border-white/15 bg-slate-950/20 flex items-center justify-between gap-2.5"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <Compass
-            className={`w-3.5 h-3.5 shrink-0 ${horrorMode ? 'text-zinc-500' : 'text-sky-500'}`}
+            className="w-3.5 h-3.5 shrink-0 text-white/80"
           />
           <span
-            className={`font-mono-data text-[11px] font-semibold truncate ${
-              horrorMode ? 'text-zinc-400' : 'text-slate-600'
-            }`}
+            className="font-mono-data text-[11px] font-semibold truncate text-white/90"
           >
             {guess ? formatCoords(guess.lat, guess.lng) : 'No pin placed'}
           </span>
@@ -416,11 +380,11 @@ export function FloatingWorldMinimap({
           className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
             guess && !disabled
               ? horrorMode
-                ? 'bg-rose-900 hover:bg-rose-800 border border-rose-700/80 text-rose-50 active:scale-95 cursor-pointer'
-                : 'bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white shadow-sm cursor-pointer'
+                ? 'bg-rose-400/20 hover:bg-rose-400/30 backdrop-blur-sm border border-white/20 text-white active:scale-95 cursor-pointer'
+                : 'bg-white/10 hover:bg-white/18 backdrop-blur-sm border border-white/20 active:scale-95 text-white shadow-sm cursor-pointer'
               : horrorMode
                 ? 'bg-zinc-900 text-zinc-600 border border-white/5 cursor-not-allowed'
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                : 'bg-white/5 text-white/45 border border-white/10 cursor-not-allowed'
           }`}
         >
           {roundNumber === 5 ? 'Mark the House' : 'Lock Guess'}

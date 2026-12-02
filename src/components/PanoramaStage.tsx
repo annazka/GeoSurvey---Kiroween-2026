@@ -225,8 +225,8 @@ export function PanoramaStage({
               <div
                 className={`px-3.5 py-2 rounded-xl border backdrop-blur-md text-xs sm:text-sm font-mono-data font-bold tracking-wider whitespace-nowrap shadow-xl ${
                   clue.tone === 'haunted'
-                    ? 'bg-zinc-950/90 border-zinc-700 text-zinc-100 shadow-black/70'
-                    : 'bg-white/95 border-sky-300 text-sky-900 shadow-sky-900/20'
+                    ? 'bg-zinc-950/35 border-white/25 text-white shadow-black/35 backdrop-blur-2xl'
+                    : 'bg-white/40 border-white/90 text-sky-950 shadow-sky-900/15 backdrop-blur-2xl'
                 }`}
               >
                 {clue.text}
@@ -289,7 +289,7 @@ export function PanoramaStage({
 
       {/* Creepy Whisper when staring at Map 3 doorway figure */}
       {isCreepy && entityAlert && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg bg-black/92 border border-rose-900/50 text-rose-200/90 text-xs font-medium shadow-[0_0_28px_rgba(225,29,72,0.3)] pointer-events-none max-w-sm text-center">
+        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg bg-zinc-950/35 border border-rose-200/30 text-rose-50 text-xs font-semibold shadow-[0_0_28px_rgba(225,29,72,0.18)] backdrop-blur-2xl backdrop-saturate-150 pointer-events-none max-w-sm text-center">
           <span className="font-mono-data tracking-wider">It hasn't moved in four minutes.</span>
           <br />
           <span className="text-rose-400/70 text-[10px]">— but it was closer before —</span>
@@ -298,51 +298,48 @@ export function PanoramaStage({
 
       {/* Bottom-Left Camera Controls (Happy bright UI for Maps 1–3) */}
       <div
-        className="fixed bottom-4 left-4 z-30 flex w-fit flex-col items-start gap-2"
+        title="Drag to pan · Press F for Focus Lens"
+        className="fixed bottom-4 left-4 z-30 flex w-fit items-center"
         onPointerDown={(e) => e.stopPropagation()}
         onPointerMove={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
         onPointerCancel={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
       >
-        <div className="w-fit bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl p-1 shadow-lg flex flex-col gap-0.5">
-          <button
-            type="button"
-            onClick={() => handleZoomBtn(0.2)}
-            title="Zoom In"
-            aria-label="Zoom In"
-            disabled={zoom >= 2.3}
-            className="w-11 h-11 rounded-xl hover:bg-sky-50 text-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer active:scale-95"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
+        <div className="flex w-fit items-center gap-0.5 rounded-full border border-white/20 bg-slate-950/30 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md">
           <button
             type="button"
             onClick={() => handleZoomBtn(-0.2)}
             title="Zoom Out"
             aria-label="Zoom Out"
             disabled={zoom <= 1.0}
-            className="w-11 h-11 rounded-xl hover:bg-sky-50 text-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+            className="w-9 h-9 rounded-full hover:bg-white/15 text-white/90 disabled:text-white/30 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
+          <span className="min-w-12 px-1 text-center font-mono-data text-[10px] font-semibold tabular-nums text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => handleZoomBtn(0.2)}
+            title="Zoom In"
+            aria-label="Zoom In"
+            disabled={zoom >= 2.3}
+            className="w-9 h-9 rounded-full hover:bg-white/15 text-white/90 disabled:text-white/30 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <span className="mx-0.5 h-5 w-px bg-white/15" aria-hidden="true" />
           <button
             type="button"
             onClick={handleResetCam}
             title="Reset View"
             aria-label="Reset view to center"
-            className="w-11 h-11 rounded-xl hover:bg-sky-50 text-slate-700 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+            className="w-9 h-9 rounded-full hover:bg-white/15 text-white/90 flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
-        </div>
-
-        <div className="bg-white/90 backdrop-blur-md border border-sky-200 rounded-xl px-2 py-0.5 text-[10px] font-medium text-slate-600 shadow-sm whitespace-nowrap">
-          Zoom {Math.round(zoom * 100)}%
-        </div>
-
-        <div className="hidden sm:block bg-white/95 backdrop-blur-md border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
-          Drag to pan · Press <span className="font-mono-data font-bold text-sky-700">F</span> for Focus Lens
         </div>
       </div>
     </div>
