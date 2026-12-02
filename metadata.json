@@ -1,0 +1,6 @@
+{
+  "name": "GeoSurvey World Tour",
+  "description": "Explore 5 destinations around the globe in a cheerful interactive world-guessing tour—from sunny Alpine villages to the haunting mystery of an abandoned house.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

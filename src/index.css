@@ -1,0 +1,625 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+.font-mono-data {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cheerful subtle ambient float for landing decorations */
+@keyframes sunnyFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.animate-sunny-float {
+  animation: sunnyFloat 4.2s ease-in-out infinite;
+}
+
+/* Pulse ring for map pins */
+@keyframes pinPulseRing {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.pin-pulse {
+  animation: pinPulseRing 1.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Horror film grain / scanlines for creepy & haunted stages */
+.horror-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, 0.24) 3px,
+    rgba(0, 0, 0, 0.24) 4px
+  );
+  pointer-events: none;
+}
+
+/* Violent camera shake for jumpscares */
+@keyframes violentShake {
+  0%   { transform: translate(0, 0) scale(1.06) rotate(0deg); }
+  10%  { transform: translate(-24px, -16px) scale(1.22) rotate(-2.5deg); }
+  20%  { transform: translate(28px, 18px) scale(1.3) rotate(2.8deg); }
+  30%  { transform: translate(-30px, 14px) scale(1.36) rotate(-2.2deg); }
+  40%  { transform: translate(24px, -20px) scale(1.42) rotate(2.6deg); }
+  50%  { transform: translate(-20px, 22px) scale(1.46) rotate(-2.8deg); }
+  60%  { transform: translate(26px, -14px) scale(1.4) rotate(2deg); }
+  70%  { transform: translate(-18px, -18px) scale(1.35) rotate(-1.6deg); }
+  80%  { transform: translate(18px, 16px) scale(1.3) rotate(1.4deg); }
+  90%  { transform: translate(-14px, 10px) scale(1.24) rotate(-1deg); }
+  100% { transform: translate(0, 0) scale(1.18) rotate(0deg); }
+}
+.jumpscare-lunge {
+  animation: violentShake 0.34s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes extremeShake {
+  0%   { transform: translate(0, 0) scale(1.12) rotate(0deg); filter: contrast(1.4) saturate(1.5); }
+  12%  { transform: translate(-36px, -24px) scale(1.35) rotate(-4deg); filter: invert(0.9) contrast(2); }
+  25%  { transform: translate(38px, 26px) scale(1.48) rotate(4.2deg); filter: contrast(1.8) hue-rotate(-18deg); }
+  37%  { transform: translate(-40px, 20px) scale(1.52) rotate(-3.5deg); filter: contrast(2.1) brightness(1.2); }
+  50%  { transform: translate(34px, -28px) scale(1.58) rotate(3.8deg); filter: invert(0.85) contrast(2.2); }
+  62%  { transform: translate(-32px, 24px) scale(1.48) rotate(-3deg); filter: contrast(1.9) saturate(1.9); }
+  75%  { transform: translate(30px, -18px) scale(1.42) rotate(2.4deg); filter: contrast(1.7); }
+  88%  { transform: translate(-22px, 14px) scale(1.32) rotate(-1.8deg); filter: invert(0.7) contrast(2); }
+  100% { transform: translate(0, 0) scale(1.24) rotate(0deg); filter: contrast(1.5); }
+}
+.jumpscare-extreme {
+  animation: extremeShake 0.26s linear infinite;
+}
+
+@keyframes strobeFlash {
+  0%, 100% { opacity: 0; }
+  10% { opacity: 0.92; background: #ffffff; }
+  18% { opacity: 0.55; background: #dc2626; }
+  28% { opacity: 0; }
+  44% { opacity: 0.85; background: #e11d48; }
+  52% { opacity: 0; }
+  68% { opacity: 0.78; background: #ffffff; }
+  76% { opacity: 0; }
+}
+.strobe-active {
+  animation: strobeFlash 0.42s linear infinite;
+}
+
+@keyframes roomLightFlicker {
+  0%, 100% { opacity: 1; }
+  12% { opacity: 0.15; }
+  16% { opacity: 0.92; }
+  24% { opacity: 0.08; }
+  30% { opacity: 0.85; }
+  52% { opacity: 0.05; }
+  58% { opacity: 1; }
+  76% { opacity: 0.2; }
+  82% { opacity: 0.95; }
+}
+.room-flicker {
+  animation: roomLightFlicker 0.9s linear;
+}
+
+@keyframes ghostHoverDrift {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-7px) scale(1.03); }
+}
+.ghost-drift {
+  animation: ghostHoverDrift 3.2s ease-in-out infinite;
+}
+
+.embedded-entity {
+  mix-blend-mode: screen;
+  filter: grayscale(100%) contrast(1.5) brightness(0.72);
+  -webkit-mask-image: radial-gradient(ellipse 46% 52% at 50% 48%, black 18%, transparent 74%);
+  mask-image: radial-gradient(ellipse 46% 52% at 50% 48%, black 18%, transparent 74%);
+}
+
+/* ==================== THE HOUSE HORROR MOTION ANIMATIONS ==================== */
+
+/* Blinding white double-flash thunderstorm lightning */
+@keyframes lightningDoubleFlash {
+  0%   { opacity: 0; }
+  6%   { opacity: 0.98; }
+  16%  { opacity: 0.12; }
+  26%  { opacity: 0.92; }
+  45%  { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+.lightning-white-flash {
+  animation: lightningDoubleFlash 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Thunder / Grandfather Clock screen rattle */
+@keyframes thunderShudder {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(-6px, 4px, 0) scale(1.012); }
+  24% { transform: translate3d(7px, -5px, 0) scale(1.015); }
+  38% { transform: translate3d(-5px, -3px, 0) scale(1.01); }
+  54% { transform: translate3d(4px, 4px, 0) scale(1.006); }
+  72% { transform: translate3d(-3px, 2px, 0); }
+}
+.thunder-shudder {
+  animation: thunderShudder 0.55s ease-out;
+}
+
+/* Grandfather clock pendulum smooth eerie swing */
+@keyframes pendulumSwing {
+  0%, 100% { transform: rotate(-11deg); }
+  50% { transform: rotate(11deg); }
+}
+.clock-pendulum {
+  transform-origin: top center;
+  animation: pendulumSwing 2.2s ease-in-out infinite;
+}
+
+/* Grandfather clock frantic chime swing */
+@keyframes pendulumToll {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(18deg); }
+}
+.clock-pendulum-toll {
+  transform-origin: top center;
+  animation: pendulumToll 0.55s ease-in-out infinite;
+}
+
+/* Hanging bulb subtle haunted sway in Dining Room */
+@keyframes bulbSway {
+  0%, 100% { transform: rotate(-3.5deg); opacity: 0.82; }
+  35% { opacity: 0.96; }
+  50% { transform: rotate(3.5deg); opacity: 0.65; }
+  78% { opacity: 0.92; }
+}
+.bulb-sway {
+  transform-origin: top center;
+  animation: bulbSway 4.8s ease-in-out infinite;
+}
+
+/* Clara's drowned head slowly rising from inside the bathtub */
+@keyframes bathtubEmerge {
+  0%   { transform: translateY(108%) scale(0.92); opacity: 0.25; }
+  25%  { transform: translateY(72%) scale(0.96); opacity: 0.85; }
+  65%  { transform: translateY(28%) scale(1.01); opacity: 0.98; }
+  100% { transform: translateY(10%) scale(1.04); opacity: 1; }
+}
+.bathtub-head-rise {
+  animation: bathtubEmerge 3.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes bathtubSubmerge {
+  0%   { transform: translateY(10%) scale(1.04); opacity: 1; }
+  100% { transform: translateY(112%) scale(0.92); opacity: 0; }
+}
+.bathtub-head-sink {
+  animation: bathtubSubmerge 1.8s ease-in forwards;
+}
+
+/* Dark water ripple rings along tub rim */
+@keyframes waterRippleExpand {
+  0%   { transform: scaleX(0.45) scaleY(0.45); opacity: 0.75; }
+  100% { transform: scaleX(1.35) scaleY(1.1); opacity: 0; }
+}
+.water-ripple {
+  animation: waterRippleExpand 1.9s ease-out infinite;
+}
+
+/* Dripping faucet / blood droplet fall */
+@keyframes waterDripFall {
+  0%   { transform: translateY(0px) scaleY(0.7); opacity: 0; }
+  15%  { opacity: 0.85; }
+  85%  { transform: translateY(58px) scaleY(1.35); opacity: 0.8; }
+  100% { transform: translateY(66px) scaleY(0.5); opacity: 0; }
+}
+.faucet-drip {
+  animation: waterDripFall 2.1s cubic-bezier(0.55, 0.06, 0.68, 0.19) infinite;
+}
+
+/* Slow creeping blood trickle */
+@keyframes bloodTrickleDown {
+  0%   { transform: scaleY(0); opacity: 0.2; }
+  100% { transform: scaleY(1); opacity: 0.95; }
+}
+.blood-trickle {
+  transform-origin: top center;
+  animation: bloodTrickleDown 3.2s ease-out forwards;
+}
+
+/* Live animated TV static scanline noise inside CRT */
+@keyframes tvStaticJitter {
+  0%   { background-position: 0% 0%; opacity: 0.35; }
+  25%  { background-position: 100% 35%; opacity: 0.65; }
+  50%  { background-position: 20% 80%; opacity: 0.42; }
+  75%  { background-position: 75% 15%; opacity: 0.72; }
+  100% { background-position: 0% 0%; opacity: 0.38; }
+}
+.crt-static-snow {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(0, 0, 0, 0.5) 2px,
+      rgba(220, 235, 255, 0.18) 3px,
+      transparent 5px
+    ),
+    radial-gradient(circle at 40% 50%, rgba(255, 255, 255, 0.35), rgba(15, 23, 42, 0.75));
+  background-size: 100% 10px, 100% 100%;
+  animation: tvStaticJitter 0.18s steps(3) infinite;
+}
+
+/* Family photograph sudden curse glitch spasm */
+@keyframes photoCorruptSpasm {
+  0%   { transform: translate(0, 0) scale(1); filter: sepia(0.35) contrast(1.05); }
+  15%  { transform: translate(-10px, 6px) scale(1.05); filter: invert(0.95) contrast(2.2); }
+  30%  { transform: translate(12px, -8px) scale(1.07); filter: contrast(2.4) saturate(0.2) brightness(0.75); }
+  48%  { transform: translate(-8px, -4px) scale(1.04); filter: invert(0.85) hue-rotate(-30deg) contrast(2); }
+  68%  { transform: translate(6px, 5px) scale(1.03); filter: contrast(1.9) brightness(0.68) sepia(0.45); }
+  100% { transform: translate(0, 0) scale(1.02); filter: contrast(1.55) brightness(0.74) sepia(0.35); }
+}
+.photo-corrupt-spasm {
+  animation: photoCorruptSpasm 0.65s ease-out forwards;
+}
+
+/* Demonic seal shake when clicked while locked */
+@keyframes demonicSealShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px) rotate(-1.5deg); }
+  40% { transform: translateX(7px) rotate(1.5deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+.seal-shake {
+  animation: demonicSealShake 0.42s ease-in-out;
+}
+
+/* Wardrobe glowing eyes subtle blink */
+@keyframes wardrobeEyesBlink {
+  0%, 42%, 48%, 100% { opacity: 0.75; transform: scaleY(1); }
+  45% { opacity: 0.05; transform: scaleY(0.1); }
+}
+.wardrobe-eyes {
+  animation: wardrobeEyesBlink 4.6s ease-in-out infinite;
+}
+
+/* Floating dust motes in haunted rooms */
+@keyframes dustMoteFloat {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0.12; }
+  50%  { transform: translate3d(18px, -26px, 0); opacity: 0.55; }
+  100% { transform: translate3d(-10px, -52px, 0); opacity: 0.08; }
+}
+.dust-mote {
+  animation: dustMoteFloat 7.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Atmospheric / decorative — safe to stop */
+  .animate-sunny-float,
+  .pin-pulse,
+  .ghost-drift,
+  .clock-pendulum,
+  .clock-pendulum-toll,
+  .bulb-sway,
+  .dust-mote,
+  .wardrobe-eyes,
+  .blood-trickle,
+  .water-ripple,
+  .faucet-drip,
+  .crt-static-snow,
+  .bathtub-head-rise,
+  .bathtub-head-sink {
+    animation: none;
+  }
+
+  /* Jumpscare / strobe — replace with static freeze frame */
+  .jumpscare-lunge,
+  .jumpscare-extreme {
+    animation: none;
+    transform: scale(1.1);
+  }
+
+  .strobe-active {
+    animation: none;
+    opacity: 0;
+  }
+
+  .room-flicker,
+  .thunder-shudder,
+  .photo-corrupt-spasm,
+  .seal-shake,
+  .lightning-white-flash {
+    animation: none;
+  }
+}
+
+/* ==================== HORROR ATMOSPHERE ENHANCEMENTS ==================== */
+
+/* Deep pulsing crimson vignette — breathing dread */
+@keyframes dreadVignettePulse {
+  0%, 100% { opacity: 0.55; }
+  50%       { opacity: 0.82; }
+}
+.dread-vignette {
+  background: radial-gradient(ellipse at center, transparent 38%, rgba(60, 0, 8, 0.75) 100%);
+  animation: dreadVignettePulse 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dread-vignette { animation: none; opacity: 0.65; }
+}
+
+/* Title glitch — brief chromatic aberration + position shift */
+@keyframes titleGlitch {
+  0%, 100% { text-shadow: none; transform: none; }
+  20%  { text-shadow: -2px 0 #e11d48, 2px 0 #38bdf8; transform: translateX(-2px); }
+  40%  { text-shadow: 2px 0 #e11d48, -2px 0 #38bdf8; transform: translateX(2px); }
+  60%  { text-shadow: none; transform: none; }
+  80%  { text-shadow: -1px 0 #e11d48; transform: translateX(-1px) skewX(-1deg); }
+}
+.title-glitch {
+  animation: titleGlitch 0.18s linear;
+}
+
+/* Eye strain flicker — extremely brief white flash */
+@keyframes eyeStrainFlash {
+  0%, 90%, 100% { opacity: 0; }
+  92% { opacity: 0.14; }
+  94% { opacity: 0; }
+  96% { opacity: 0.08; }
+}
+.eye-strain-flash {
+  animation: eyeStrainFlash 8s linear infinite;
+  background: white;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eye-strain-flash { animation: none; opacity: 0; }
+}
+
+/* Horror breathing overlay — subtle dark pulse synced to heartbeat */
+@keyframes breathingDark {
+  0%, 100% { opacity: 0; }
+  50%       { opacity: 0.07; }
+}
+.breathing-dark {
+  background: black;
+  animation: breathingDark 2.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Clue discovery horror flash — red bleed into the scene */
+@keyframes clueRevealHorror {
+  0%   { opacity: 0; }
+  15%  { opacity: 0.28; }
+  100% { opacity: 0; }
+}
+.clue-horror-flash {
+  background: radial-gradient(circle at center, rgba(220, 20, 40, 0.35) 0%, transparent 70%);
+  animation: clueRevealHorror 1.2s ease-out forwards;
+  pointer-events: none;
+}
+
+/* Destination card dark hover shimmer */
+@keyframes cardDarkShimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.card-dark-shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(225, 29, 72, 0.08) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: cardDarkShimmer 2.4s linear infinite;
+  pointer-events: none;
+}
+
+/* Navbar brand subliminal blood drip — only on horror title */
+@keyframes navBloodDrip {
+  0%   { height: 0; opacity: 0; }
+  20%  { opacity: 0.9; }
+  100% { height: 32px; opacity: 0.6; }
+}
+.nav-blood-drip::after {
+  content: '';
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: linear-gradient(to bottom, #991b1b, transparent);
+  animation: navBloodDrip 3.5s ease-in 2s forwards;
+}
+
+/* Scanline texture for the horror title screen */
+.title-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 3px,
+    rgba(0, 0, 0, 0.18) 4px,
+    rgba(0, 0, 0, 0.18) 5px
+  );
+  pointer-events: none;
+}
+
+/* Blackwood House lockbox */
+.safe-room-marker {
+  display: grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  place-items: center;
+  margin: auto;
+  border: 1px solid #b6a779;
+  border-radius: 50%;
+  background: #171a16d9;
+  color: #f3deb1;
+  box-shadow: 0 2px 10px #000a;
+  opacity: 0;
+  pointer-events: none;
+}
+
+button:is(:hover, :focus-visible) > .safe-room-marker {
+  opacity: 1;
+}
+
+@media (hover: none), (max-aspect-ratio: 1/1) {
+  .safe-room-marker { opacity: 1; }
+}
+
+.safe-inspector {
+  width: min(32rem, calc(100% - 1rem));
+  max-height: 94dvh;
+  margin: auto;
+  padding: clamp(.75rem, 4vw, 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #989071;
+  border-radius: 1rem;
+  background: #1c1b18;
+  color: #faf4e2;
+  box-shadow: 0 24px 84px #000c;
+}
+
+.safe-inspector::backdrop {
+  background: #080808df;
+  backdrop-filter: blur(4px);
+}
+
+.safe-case {
+  position: relative;
+  isolation: isolate;
+  padding: .45rem;
+  border: 1px solid #78796a;
+  border-radius: .8rem;
+  background: linear-gradient(155deg, #4a4d45, #232520 55%, #4c4d42);
+  box-shadow: 0 8px 20px #0006, inset 0 1px 0 #999b90;
+  perspective: 850px;
+}
+
+.safe-face {
+  position: relative;
+  padding: .8rem .35rem;
+  border: 1px solid #777569;
+  border-radius: .45rem;
+  background: repeating-linear-gradient(0deg, #fff0 0 3px, #0001 3px 4px),
+    linear-gradient(150deg, #515047, #31332f 35%, #242722);
+  box-shadow: inset 0 0 0 3px #242621, inset 0 4px 6px #a7a79844;
+  transform-origin: left center;
+  transition: transform 480ms cubic-bezier(.24,.78,.33,1), opacity 280ms 180ms;
+}
+
+.safe-case[data-open="true"] .safe-face {
+  transform: translateX(-2%) rotateY(-96deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.safe-chamber {
+  position: absolute;
+  inset: .45rem;
+  display: grid;
+  place-items: center;
+  border-radius: .4rem;
+  background: radial-gradient(ellipse at 56% 58%, #4a3e29, #171611 70%, #0d0c09);
+  box-shadow: inset 0 0 1rem #000;
+}
+
+.safe-bolt {
+  position: absolute;
+  right: -.35rem;
+  top: 50%;
+  width: .55rem;
+  height: 1.2rem;
+  border-radius: .15rem;
+  background: linear-gradient(#a39d8f, #58594d 70%, #a9a394);
+  transition: transform 180ms;
+  translate: 0 -50%;
+}
+
+.safe-case[data-open="true"] .safe-bolt {
+  transform: translateX(-.6rem);
+}
+
+.safe-bolt-blocked {
+  animation: safe-bolt-check 220ms ease-out;
+}
+
+.safe-wheel-button {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid #77746a;
+  border-radius: .4rem;
+  background: linear-gradient(#494a40,#272921);
+  color: #f7ebc9;
+  cursor: pointer;
+}
+
+.safe-wheel-button:hover {
+  background: #545445;
+}
+
+.safe-wheel {
+  display: grid;
+  width: min(100%, 3.6rem);
+  min-width: 2.55rem;
+  height: 2.75rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #93846d;
+  border-radius: .2rem;
+  background: linear-gradient(#120f0a, #363229 24%, #22201a 70%, #110e09);
+  color: #fff2cd;
+  font: 700 1.6rem 'JetBrains Mono', monospace;
+  box-shadow: inset 0 0 7px #000;
+}
+
+.safe-wheel:focus-visible {
+  outline: 2px solid #f1d18e;
+  outline-offset: 1px;
+}
+
+.safe-digit {
+  animation: safe-wheel-turn 150ms cubic-bezier(.2,.86,.28,1);
+}
+
+.safe-digit-reverse {
+  --safe-digit-origin: -75%;
+}
+
+@keyframes safe-wheel-turn {
+  from { transform: translateY(var(--safe-digit-origin, 75%)); opacity: .35; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes safe-bolt-check {
+  35% { transform: translateX(-.28rem); }
+  65% { transform: translateX(.08rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safe-face, .safe-bolt { transition: none; }
+  .safe-digit, .safe-bolt { animation: none; }
+}
