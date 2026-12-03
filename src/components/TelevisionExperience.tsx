@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCw, Volume2, VolumeX, X } from 'lucide-react';
-import { GHOST_MIRROR_BRIDE, GHOST_TV_STATIC } from '../data/gameData';
+import { BLACKWOOD_PANELS } from '../data/gameData';
 import { soundEngine } from '../lib/audio';
 
 type TelevisionStage = 'entering' | 'signal' | 'off' | 'reveal' | 'jumpscare' | 'channels';
@@ -149,7 +149,7 @@ export function TelevisionExperience({
 
           {stage === 'reveal' && (
             <div className="tv-reveal-screen" aria-hidden="true">
-              <img src={GHOST_MIRROR_BRIDE} alt="" className="tv-reveal-face" draggable={false} />
+              <img src={BLACKWOOD_PANELS.mirror} alt="" className="tv-reveal-face" draggable={false} />
               <div className="tv-reveal-vignette" />
               <div className="tv-screen-scanlines" />
             </div>
@@ -157,7 +157,7 @@ export function TelevisionExperience({
 
           {stage === 'jumpscare' && (
             <div className="tv-jumpscare-screen" role="alert">
-              <img src={GHOST_TV_STATIC} alt="" className="tv-jumpscare-face jumpscare-extreme" draggable={false} />
+              <img src={BLACKWOOD_PANELS.television} alt="" className="tv-jumpscare-face jumpscare-extreme" draggable={false} />
               <div className="strobe-active tv-screen-strobe" aria-hidden="true" />
               <div className="tv-jumpscare-caption">THE STATIC SCREAMED AT YOU</div>
             </div>

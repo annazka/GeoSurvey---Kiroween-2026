@@ -1,4 +1,5 @@
 import { Compass, Eye, MapPin, Play, Sun, Volume2, VolumeX } from 'lucide-react';
+import { HALLSTATT_IMAGE } from '../data/gameData';
 
 interface TitleScreenProps {
   soundOn: boolean;
@@ -95,7 +96,7 @@ export function TitleScreen({ soundOn, onToggleSound, onStartGame }: TitleScreen
             <div className="w-full rounded-3xl bg-white border border-sky-100 p-5 shadow-[0_18px_48px_rgba(14,116,144,0.12)] flex flex-col justify-between">
               <div className="relative rounded-2xl overflow-hidden aspect-[16/11] bg-sky-100">
                 <img
-                  src="/assets/extracted/round1_hallstatt.jpg"
+                  src={HALLSTATT_IMAGE}
                   alt="Sunny lakeside Alpine village of Hallstatt in Austria"
                   className="w-full h-full object-cover"
                 />

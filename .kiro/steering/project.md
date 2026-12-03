@@ -1,61 +1,47 @@
 # GeoSurvey World Tour — Project Steering
 
 ## Stack
-- React 19 + TypeScript + Vite 8 + Tailwind CSS v4
-- D3 v7 (world atlas map), Motion (Framer Motion v12), Lucide icons
-- Pure Web Audio API (no external audio files)
-- No runtime API keys required
 
-## Project structure
-```
-src/
-  App.tsx               — phase state machine (TITLE → PLAYING → FINALE → RESULT → SUMMARY)
-  main.tsx              — React root mount
-  index.css             — Tailwind + all custom CSS animations
-  components/
-    TitleScreen.tsx       — brochure landing page
-    PanoramaStage.tsx     — rounds 1–3 drag/zoom panorama
-    PointAndClickStage.tsx — rounds 4–5 room graph
-    DepthRoomRenderer.tsx  — WebGL parallax + lighting shader
-    ArtifactInspector.tsx  — full-screen evidence cards
-    WorldAtlasMap.tsx      — D3 minimap + StaticResultAtlas
-    JumpscareOverlay.tsx   — room scare + finale cinematic
-    ResultModal.tsx        — per-round result
-    SummaryModal.tsx       — final dossier
-  data/
-    gameData.ts           — all game data (rounds, rooms, hotspots, scoring)
-  lib/
-    audio.ts              — SoundEngine (Web Audio synthesis)
-public/
-  assets/
-    extracted/            — round panorama images (round1-4 JPGs + 2 entity JPGs)
-    images/               — ghost + house room images (15 JPGs)
-.kiro/
-  specs/geosurvey-rebuild/  — requirements, design, tasks docs
-  steering/project.md       — this file
-```
+- React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide, and D3 with World Atlas.
+- Synthesized Web Audio. The game runs without runtime API keys.
+- Use a Node.js version supported by the installed Vite package. The current Vite package specifies `^20.19.0 || >=22.12.0`.
 
-## Asset paths
-All game images use root-relative URLs starting with `/assets/`:
-- Panoramas: `/assets/extracted/round1_hallstatt.jpg` … `round4_poveglia.jpg`
-- Extracted entities: `/assets/extracted/entity_1.jpg`, `entity_2.jpg`
-- Ghost/room images: `/assets/images/<filename>.jpg`
+## Active specification and source
 
-The vite config also copies `src/assets/` to `dist/src/assets/` as a fallback.
+| Responsibility | Path |
+| --- | --- |
+| Requirements, design, and tasks | `.kiro/specs/geosurvey/` |
+| Phase, journal, map locks, and result flow | `src/App.tsx` |
+| Round data, room graph, clues, lockbox symbols, and scoring | `src/data/gameData.ts` |
+| Panoramas and focus, rounds 1–3 | `src/components/PanoramaStage.tsx` |
+| Room exploration and flashlight, rounds 4–5 | `src/components/PointAndClickStage.tsx` and `DepthRoomRenderer.tsx` |
+| Evidence and safe UI | `src/components/ArtifactInspector.tsx`, `EvidenceEntries.tsx`, and `SafeInspector.tsx` |
+| Dwell timing, audio, and overlays | `src/lib/useBeamScare.ts`, `src/lib/audio.ts`, and `src/components/JumpscareOverlay.tsx` |
+| World atlas and scores | `src/components/WorldAtlasMap.tsx`, `ResultModal.tsx`, and `SummaryModal.tsx` |
 
-## Coding conventions
-- Tailwind utility classes for all styling; custom CSS only in `index.css`.
-- Component props typed with inline interfaces.
-- `useCallback` for all handlers passed as props.
-- `useRef` for mutable timers, counters, and Web Audio nodes (never useState for these).
-- CSS animation class names match the keyframe name in kebab-case.
-- Horror / normal UI split is `horrorUI = isPointClick` (rounds 4–5).
+## Gameplay invariants
+
+- The atlas is available in rounds 1–3. Round 4 requires its two clues. Blackwood uses its property deed as the map gate.
+- Blackwood's four symbolic clues lead to the living room lockbox. Taking its key opens both routes to the master bedroom. Its deed reveals Salem and allows a manual pin.
+- Use the shared one-second timer for visible beam-triggered apparitions. Preserve stable encounter IDs so aim interruptions reset the countdown and a triggered encounter stays consumed for the run.
+- Keep Pripyat's pan and zoom transform independent of the focus reveal. Keep both Blackwood endings and room jumpscares on the nine numbered panels.
+- Keep the dedicated background-music gain stage separate from sound effects.
+
+## Assets and conventions
+
+- Game image URLs start at `/assets/images/`. Shared image constants live in `src/data/gameData.ts`.
+- Use `map-1-hallstatt/`, `map-2-kyoto/`, `map-3-pripyat/`, `map-4-poveglia/`, and `map-5-blackwood/` under `public/assets/images/`. Use `shared/ghosts/` for the Pripyat and asylum pool. `alternates/` retains older and duplicate artwork.
+- Use Tailwind for component styles and `src/index.css` for authored keyframes. Keep scene coordinates and Web Audio state next to the components or sound engine that own them.
+- Keep `.kiro/` visible to Git. Keep generated build output and local environment files out of source control.
 
 ## Running
-```bash
-npm install --legacy-peer-deps --ignore-scripts
-npm run dev        # dev server on :3000
-npm run build      # production build to dist/
-npm run lint       # TypeScript type check (zero errors expected)
-npm run preview    # serve dist/ on :3000
+
+```sh
+npm ci --legacy-peer-deps --ignore-scripts
+npm run dev
+npm run lint
+npm run build
+npm run preview
 ```
+
+The dev server and production preview use port 3000.

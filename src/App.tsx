@@ -9,6 +9,9 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ASYLUM_SCARE_IMAGES,
+  BLACKWOOD_DEED_ID,
+  BLACKWOOD_SCARE_IMAGES,
   calculateScore,
   haversineKm,
   ROUNDS,
@@ -19,6 +22,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { FloatingWorldMinimap, type GuessPin } from './components/WorldAtlasMap';
 import { PanoramaStage, type DiscoveredClueItem } from './components/PanoramaStage';
 import { PointAndClickStage } from './components/PointAndClickStage';
+import { EvidenceEntries } from './components/EvidenceEntries';
 import {
   FinaleJumpscareOverlay,
   RoomJumpscareOverlay,
@@ -51,7 +55,6 @@ export default function App() {
   // Jumpscare states
   const [roomScare, setRoomScare] = useState<RoomJumpscarePayload | null>(null);
   const [finaleScare, setFinaleScare] = useState<FinaleJumpscarePayload | null>(null);
-  const [replayingFromSummary, setReplayingFromSummary] = useState(false);
 
   const sealBrokenForRoundRef = useRef<number | null>(null);
   const sealWhisperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,6 +68,11 @@ export default function App() {
 
   // Full dark horror immersion kicks in seamlessly when entering Point-and-Click phase (Maps 4 & 5)
   const horrorUI = isPointClick;
+  const isHouse = currentRound.mode === 'point_and_click_house';
+  const canTriggerBeamScare = phase === 'PLAYING' && !roomScare && !notebookOpen;
+  const isMapLocked = isHouse
+    ? !discoveredClues.some((clue) => clue.id === BLACKWOOD_DEED_ID)
+    : isPointClick && discoveredClues.length < currentRound.totalClues;
 
   useEffect(() => {
     soundEngine.setEnabled(soundOn);
@@ -98,23 +106,22 @@ export default function App() {
     }, ms);
   }, []);
 
-  // Trigger dramatic demonic seal break ONLY in Maps 4 & 5 (horrorUI) when all clues are uncovered!
+  // Play the reveal when the round's evidence opens the map.
   useEffect(() => {
-    if (phase !== 'PLAYING' || !currentRound || !horrorUI) return;
-    if (
-      discoveredClues.length >= currentRound.totalClues &&
-      sealBrokenForRoundRef.current !== currentRound.id
-    ) {
+    if (phase !== 'PLAYING' || !horrorUI || isMapLocked) return;
+    if (sealBrokenForRoundRef.current !== currentRound.id) {
       sealBrokenForRoundRef.current = currentRound.id;
       soundEngine.playDemonicSealBreak();
       setSealBrokenFlash(true);
       setTimeout(() => setSealBrokenFlash(false), 650);
       showSealWhisper(
-        'THE DEMONIC SEAL HAS SHATTERED — OPEN THE WORLD MAP TO MARK THIS CURSED PLACE.',
+        isHouse
+          ? 'THE ADDRESS IS IN YOUR NOTES. OPEN THE WORLD MAP AND PLACE YOUR PIN.'
+          : 'THE DEMONIC SEAL HAS SHATTERED — OPEN THE WORLD MAP TO MARK THIS CURSED PLACE.',
         6000
       );
     }
-  }, [discoveredClues.length, currentRound, horrorUI, phase, showSealWhisper]);
+  }, [currentRound.id, horrorUI, isHouse, isMapLocked, phase, showSealWhisper]);
 
   const handleToggleSound = () => {
     soundEngine.init();
@@ -170,9 +177,11 @@ export default function App() {
     []
   );
 
+  const clearRoomScare = useCallback(() => setRoomScare(null), []);
+
   const handleLockGuess = () => {
     if (!guess || !currentRound) return;
-    if (horrorUI && discoveredClues.length < currentRound.totalClues) return;
+    if (isMapLocked) return;
     soundEngine.init();
 
     const distanceKm = haversineKm(guess.lat, guess.lng, currentRound.lat, currentRound.lng);
@@ -195,7 +204,6 @@ export default function App() {
     if (currentRound.id === 5) {
       soundEngine.stopAmbience();
       setPendingFinalResult(roundRes);
-      setReplayingFromSummary(false);
       const outcome = distanceKm <= 600 ? 'correct' : 'wrong';
       setFinaleScare({ outcome, distanceKm });
       setPhase('FINALE_JUMPSCARE');
@@ -212,17 +220,12 @@ export default function App() {
 
   const handleFinaleJumpscareDone = useCallback(() => {
     setFinaleScare(null);
-    if (replayingFromSummary) {
-      setReplayingFromSummary(false);
-      setPhase('SUMMARY');
-      return;
-    }
     if (pendingFinalResult) {
       setResults((prev) => [...prev, pendingFinalResult]);
       setPendingFinalResult(null);
     }
     setPhase('ROUND_RESULT');
-  }, [pendingFinalResult, replayingFromSummary]);
+  }, [pendingFinalResult]);
 
   const handleNextRound = () => {
     soundEngine.init();
@@ -233,16 +236,6 @@ export default function App() {
     } else {
       setPhase('SUMMARY');
     }
-  };
-
-  const handleReplayJumpscare = (outcome: 'wrong' | 'correct') => {
-    soundEngine.init();
-    setReplayingFromSummary(true);
-    setFinaleScare({
-      outcome,
-      distanceKm: outcome === 'wrong' ? 4820 : 120,
-    });
-    setPhase('FINALE_JUMPSCARE');
   };
 
   const handlePlayAgain = () => {
@@ -274,6 +267,8 @@ export default function App() {
         <PanoramaStage
           round={currentRound}
           focusMode={focusOrFlashlightOn}
+          canTriggerBeamScare={canTriggerBeamScare}
+          onTriggerRoomJumpscare={handleTriggerRoomJumpscare}
           discoveredClues={discoveredClues}
           onDiscoverClue={handleDiscoverClue}
           onHeadingChange={setHeading}
@@ -283,6 +278,7 @@ export default function App() {
           round={currentRound}
           brightFlashlight={focusOrFlashlightOn}
           soundOn={soundOn}
+          canTriggerBeamScare={canTriggerBeamScare}
           discoveredClues={discoveredClues}
           onDiscoverClue={handleDiscoverClue}
           onTriggerRoomJumpscare={handleTriggerRoomJumpscare}
@@ -502,21 +498,7 @@ export default function App() {
                   : 'No clues found yet. Toggle Focus Lens (F) and sweep over the scenery to uncover all clues.'}
               </p>
             ) : (
-              discoveredClues.map((clue, idx) => (
-                <div
-                  key={clue.id}
-                  className="p-3 rounded-xl border border-white/15 bg-white/5 backdrop-blur-md"
-                >
-                  <div
-                    className="text-[11px] font-semibold text-sky-100"
-                  >
-                    0{idx + 1}. {clue.title}
-                  </div>
-                  <div className="mt-1 font-mono-data text-xs font-bold text-white">
-                    {clue.text}
-                  </div>
-                </div>
-              ))
+              <EvidenceEntries clues={discoveredClues} />
             )}
           </div>
         </div>
@@ -531,6 +513,9 @@ export default function App() {
           disabled={Boolean(roomScare)}
           roundNumber={currentRound.id}
           horrorMode={horrorUI}
+          isMapLocked={isMapLocked}
+          lockedLabel={isHouse ? 'Map Locked · Find the Deed' : undefined}
+          lockedHint={isHouse ? 'The property deed is upstairs. Open the Living Room safe to get the key.' : undefined}
           cluesFound={discoveredClues.length}
           totalClues={currentRound.totalClues}
           onLockedAttempt={showSealWhisper}
@@ -538,7 +523,11 @@ export default function App() {
       )}
 
       {/* Mid-Exploration Room Jumpscare (Map 4 & Map 5) */}
-      <RoomJumpscareOverlay scare={roomScare} onComplete={() => setRoomScare(null)} />
+      <RoomJumpscareOverlay
+        scare={roomScare}
+        images={isHouse ? BLACKWOOD_SCARE_IMAGES : ASYLUM_SCARE_IMAGES}
+        onComplete={clearRoomScare}
+      />
 
       {/* Finale Dual Jumpscare Overlay */}
       {phase === 'FINALE_JUMPSCARE' && (
@@ -565,7 +554,6 @@ export default function App() {
         <SummaryModal
           results={results}
           totalScore={totalScore}
-          onReplayJumpscare={handleReplayJumpscare}
           onPlayAgain={handlePlayAgain}
         />
       )}

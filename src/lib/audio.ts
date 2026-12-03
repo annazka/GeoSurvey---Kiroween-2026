@@ -4,6 +4,8 @@
 // 2. 7 INSTANT, ULTRA-LOUD, Distinct Vocal-Formant Horror Screams (0ms attack!)
 // 3. Psychological Horror FX (approaching footsteps, close eerie breath, ghostly hum, subliminal thud)
 
+const BACKGROUND_MUSIC_GAIN = 2;
+
 export type MusicMode = 'off' | 'happy' | 'creepy' | 'horror';
 
 export type ScreamType =
@@ -32,6 +34,7 @@ class SoundEngine {
   private droneOsc1: OscillatorNode | null = null;
   private droneOsc2: OscillatorNode | null = null;
   private droneGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
 
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
@@ -44,6 +47,7 @@ class SoundEngine {
 
   public setEnabled(on: boolean) {
     this.enabled = on;
+    if (this.musicGain) this.musicGain.gain.value = on ? BACKGROUND_MUSIC_GAIN : 0;
     if (!on) {
       this.stopAmbience();
       this.stopMusicLoop();
@@ -69,6 +73,10 @@ class SoundEngine {
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = this.enabled ? BACKGROUND_MUSIC_GAIN : 0;
+    this.musicGain.connect(this.ctx.destination);
+
     this.droneGain = this.ctx.createGain();
     this.droneGain.gain.value = 0;
 
@@ -221,6 +229,8 @@ class SoundEngine {
 
   private startMusicLoop(mode: Exclude<MusicMode, 'off'>) {
     this.stopMusicLoop();
+    const musicGain = this.musicGain;
+    if (!musicGain) return;
     this.musicStep = 0;
 
     if (mode === 'happy') {
@@ -252,7 +262,7 @@ class SoundEngine {
           g.gain.setValueAtTime(0.055, now);
           g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
           osc.connect(g);
-          g.connect(this.ctx.destination);
+          g.connect(musicGain);
           osc.start(now);
           osc.stop(now + 0.26);
         }
@@ -266,7 +276,7 @@ class SoundEngine {
           bG.gain.setValueAtTime(step % 4 === 0 ? 0.065 : 0.035, now);
           bG.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
           bOsc.connect(bG);
-          bG.connect(this.ctx.destination);
+          bG.connect(musicGain);
           bOsc.start(now);
           bOsc.stop(now + 0.34);
         }
@@ -283,7 +293,7 @@ class SoundEngine {
             pG.gain.linearRampToValueAtTime(0.018, now + 0.25);
             pG.gain.exponentialRampToValueAtTime(0.001, now + 1.75);
             pOsc.connect(pG);
-            pG.connect(this.ctx.destination);
+            pG.connect(musicGain);
             pOsc.start(now);
             pOsc.stop(now + 1.8);
           });
@@ -310,7 +320,7 @@ class SoundEngine {
           g.gain.setValueAtTime(0.04, now);
           g.gain.exponentialRampToValueAtTime(0.0008, now + 1.6);
           osc.connect(g);
-          g.connect(this.ctx.destination);
+          g.connect(musicGain);
           osc.start(now);
           osc.stop(now + 1.65);
         }
@@ -350,7 +360,7 @@ class SoundEngine {
         osc.connect(g);
         overtone.connect(og);
         og.connect(g);
-        g.connect(this.ctx.destination);
+        g.connect(musicGain);
 
         osc.start(now);
         overtone.start(now);
@@ -365,7 +375,7 @@ class SoundEngine {
         bp.frequency.setValueAtTime(360, now);
         bp.frequency.linearRampToValueAtTime(720, now + 3.2);
         bp.Q.value = 2.5;
-        bp.connect(this.ctx.destination);
+        bp.connect(musicGain);
 
         freqs.forEach((f) => {
           if (!this.ctx) return;
@@ -585,6 +595,23 @@ class SoundEngine {
     g.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.45);
+  }
+
+  public playSafeClick(kind: 'wheel' | 'release' | 'blocked') {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const duration = kind === 'wheel' ? 0.04 : 0.14;
+    const frequency = { wheel: 720, release: 360, blocked: 140 }[kind];
+    const click = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(frequency, now);
+    click.frequency.exponentialRampToValueAtTime(frequency / 3, now + duration);
+    gain.gain.setValueAtTime(kind === 'wheel' ? 0.035 : 0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    click.connect(gain).connect(this.ctx.destination);
+    click.start(now);
+    click.stop(now + duration);
   }
 
   public playKeyPickup() {

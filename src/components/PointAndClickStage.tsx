@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, DoorOpen, Lock, Search, Tv } from 'lucide-react';
-import { createPortal } from 'react-dom';
+import { Check, DoorOpen, Lock, LockKeyhole, Search, Tv } from 'lucide-react';
 import {
-  ALL_GHOSTS,
-  DROWNED_BATHTUB_HEAD,
-  GHOST_CLOSET_STALKER,
-  GHOST_HOLLOW_NUN,
-  GHOST_MIRROR_BRIDE,
+  ASYLUM_SCARE_IMAGES,
+  BLACKWOOD_PANELS,
+  BLACKWOOD_SAFE_DIALS,
+  BLACKWOOD_SCARE_IMAGES,
   type GameRound,
   type PointClickRoom,
   type RoomHotspot,
 } from '../data/gameData';
 import { soundEngine, type ScreamType } from '../lib/audio';
+import { useBeamScare } from '../lib/useBeamScare';
 import type { DiscoveredClueItem } from './PanoramaStage';
 import { ArtifactInspector, type ActiveArtifact } from './ArtifactInspector';
+import { SafeInspector, type SafeStatus } from './SafeInspector';
 import { DepthRoomRenderer, type RoomFxProfile } from './DepthRoomRenderer';
 import { TelevisionExperience } from './TelevisionExperience';
 
 interface PointAndClickStageProps {
   round: GameRound;
   brightFlashlight: boolean;
+  canTriggerBeamScare: boolean;
   soundOn: boolean;
   discoveredClues: DiscoveredClueItem[];
   onDiscoverClue: (clue: DiscoveredClueItem) => void;
@@ -29,19 +30,40 @@ interface PointAndClickStageProps {
   externalWhisper?: string | null;
 }
 
-interface PeripheralGhost {
+interface BeamScareTarget {
+  id: string;
   img: string;
   x: number;
   y: number;
   widthPct: number;
-  vanishing: boolean;
+  heightPct: number;
+  caption: string;
+  screamType: ScreamType;
 }
+
+const WINDOW_WATCHERS: Record<string, BeamScareTarget> = {
+  'house-exterior': {
+    id: 'house-exterior:window', img: BLACKWOOD_PANELS.window,
+    x: 50.8, y: 20, widthPct: 8.2, heightPct: 15,
+    caption: 'IT WAS WATCHING FROM THE WINDOW', screamType: 'corridor_screech',
+  },
+  'house-bedroom': {
+    id: 'house-bedroom:window', img: BLACKWOOD_PANELS.mirror,
+    x: 39, y: 34, widthPct: 12.5, heightPct: 20,
+    caption: 'SHE WAS ALREADY AT THE WINDOW', screamType: 'mirror_wail',
+  },
+};
+
+const BATHTUB_GHOST: BeamScareTarget = {
+  id: 'house-bathroom:bathtub', img: BLACKWOOD_PANELS.bathtub,
+  x: 79.25, y: 51.5, widthPct: 13.5, heightPct: 21,
+  caption: 'CLARA PULLED YOU INTO THE WATER', screamType: 'mirror_wail',
+};
 
 type BathtubStage = 'hidden' | 'rising' | 'sinking';
 
-function pickRandomGhost(exclude?: string): string {
-  const pool = exclude ? ALL_GHOSTS.filter((g) => g !== exclude) : ALL_GHOSTS;
-  return pool[Math.floor(Math.random() * pool.length)] || GHOST_HOLLOW_NUN;
+function pickRandomGhost(images: readonly string[]): string {
+  return images[Math.floor(Math.random() * images.length)];
 }
 
 function getRoomFxProfile(roomId: string): RoomFxProfile {
@@ -79,6 +101,7 @@ const DUST_MOTES = [
 export function PointAndClickStage({
   round,
   brightFlashlight,
+  canTriggerBeamScare,
   soundOn,
   discoveredClues,
   onDiscoverClue,
@@ -87,15 +110,18 @@ export function PointAndClickStage({
   onRoomChange,
   externalWhisper,
 }: PointAndClickStageProps) {
+  const isHouse = round.mode === 'point_and_click_house';
+  const ghostImages = isHouse ? BLACKWOOD_SCARE_IMAGES : ASYLUM_SCARE_IMAGES;
   const rooms = useMemo(() => round.rooms || [], [round.rooms]);
   const [currentRoomId, setCurrentRoomId] = useState<string>(rooms[0]?.id || '');
   const [hasEnteredHouse, setHasEnteredHouse] = useState<boolean>(
     round.mode !== 'point_and_click_house'
   );
-  const [collectedKeys, setCollectedKeys] = useState<Set<string>>(new Set());
+  const [safeStatus, setSafeStatus] = useState<SafeStatus>('locked');
+  const [safeVisible, setSafeVisible] = useState(false);
   const [roomVisits, setRoomVisits] = useState<Record<string, number>>({});
-  const [pointer, setPointer] = useState({ x: 640, y: 360 });
   const [normPointer, setNormPointer] = useState({ x: 0.5, y: 0.5 });
+  const [aimingFlashlight, setAimingFlashlight] = useState(false);
   const [hoveredHotspot, setHoveredHotspot] = useState<RoomHotspot | null>(null);
 
   // Interactive Artifact & Psychological Horror state
@@ -104,7 +130,6 @@ export function PointAndClickStage({
   const [roomFlickering, setRoomFlickering] = useState(false);
   const [roomShuddering, setRoomShuddering] = useState(false);
   const [flashlightBlackout, setFlashlightBlackout] = useState(false);
-  const [subliminalGhost, setSubliminalGhost] = useState<string | null>(null);
   const [wallGraffiti, setWallGraffiti] = useState<string | null>(null);
   const [dreadIntensity, setDreadIntensity] = useState(0);
 
@@ -121,9 +146,9 @@ export function PointAndClickStage({
 
   // Silent Stalker & Peripheral Apparition
   const [stalkerActive, setStalkerActive] = useState(false);
-  const [stalkerImg, setStalkerImg] = useState(GHOST_HOLLOW_NUN);
+  const [stalkerImg, setStalkerImg] = useState(ghostImages[0]);
   const [stalkerWhisper, setStalkerWhisper] = useState<string | null>(null);
-  const [peripheralGhost, setPeripheralGhost] = useState<PeripheralGhost | null>(null);
+  const [peripheralGhost, setPeripheralGhost] = useState<BeamScareTarget | null>(null);
 
   const [triggeredScares, setTriggeredScares] = useState<Set<string>>(new Set());
   const [tvExperienceOpen, setTvExperienceOpen] = useState(false);
@@ -134,26 +159,51 @@ export function PointAndClickStage({
   const autoBathtubTriggeredRef = useRef(false);
   const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bathtubTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const windowWatcherTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lightningRafRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const stalkerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopStalker = useCallback(() => {
+    if (stalkerTimerRef.current) clearTimeout(stalkerTimerRef.current);
+    stalkerTimerRef.current = null;
+    setStalkerActive(false);
+    setStalkerWhisper(null);
+  }, []);
+
+  const showStalker = useCallback((image: string, duration: number, whisper: string | null = null) => {
+    if (stalkerTimerRef.current) clearTimeout(stalkerTimerRef.current);
+    setStalkerImg(image);
+    setStalkerActive(true);
+    setStalkerWhisper(whisper);
+    stalkerTimerRef.current = setTimeout(stopStalker, duration);
+  }, [stopStalker]);
 
   const discoveredIdSet = useMemo(
     () => new Set(discoveredClues.map((c) => c.id)),
     [discoveredClues]
   );
 
+  useEffect(() => {
+    if (!isHouse) return;
+    for (const src of BLACKWOOD_SCARE_IMAGES) {
+      const image = new Image();
+      image.src = src;
+    }
+  }, [isHouse]);
+
   // Reset room state cleanly when switching rounds
   useEffect(() => {
     const firstRoom = rooms[0];
     setCurrentRoomId(firstRoom?.id || '');
     setHasEnteredHouse(round.mode !== 'point_and_click_house');
-    setCollectedKeys(new Set());
+    setSafeStatus('locked');
+    setSafeVisible(false);
     setRoomVisits(firstRoom ? { [firstRoom.id]: 1 } : {});
     setActiveArtifact(null);
     setEventMessage(null);
     setHoveredHotspot(null);
     setFlashlightBlackout(false);
-    setSubliminalGhost(null);
     setWallGraffiti(null);
     setLightningIntensity(0);
     setDreadIntensity(0);
@@ -161,8 +211,7 @@ export function PointAndClickStage({
     setPortraitBleeding(false);
     setMirrorWiped(false);
     setWindowWatcherVisible(false);
-    setStalkerActive(false);
-    setStalkerWhisper(null);
+    stopStalker();
     setPeripheralGhost(null);
     setTriggeredScares(new Set());
     setTvExperienceOpen(false);
@@ -170,7 +219,7 @@ export function PointAndClickStage({
     setTransitionState('idle');
     hallwayScareUsedRef.current = false;
     autoBathtubTriggeredRef.current = false;
-  }, [round.id, round.mode, rooms]);
+  }, [round.id, round.mode, rooms, stopStalker]);
 
   const currentRoom: PointClickRoom | undefined = useMemo(
     () => rooms.find((r) => r.id === currentRoomId) || rooms[0],
@@ -195,6 +244,8 @@ export function PointAndClickStage({
     return () => {
       if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
       if (bathtubTimerRef.current) clearTimeout(bathtubTimerRef.current);
+      if (windowWatcherTimerRef.current) clearTimeout(windowWatcherTimerRef.current);
+      if (stalkerTimerRef.current) clearTimeout(stalkerTimerRef.current);
       if (lightningRafRef.current) cancelAnimationFrame(lightningRafRef.current);
     };
   }, []);
@@ -218,7 +269,8 @@ export function PointAndClickStage({
 
       if (showWatcher) {
         setWindowWatcherVisible(true);
-        setTimeout(() => setWindowWatcherVisible(false), 900);
+        if (windowWatcherTimerRef.current) clearTimeout(windowWatcherTimerRef.current);
+        windowWatcherTimerRef.current = setTimeout(() => setWindowWatcherVisible(false), 5000);
       }
 
       if (customMsg) {
@@ -281,7 +333,7 @@ export function PointAndClickStage({
     [bathtubStage, showTemporaryMessage]
   );
 
-  // LOUD GRANDFATHER CLOCK DING-DONG + ROOM SHUDDER
+  // LOUD GRANDFATHER CLOCK DING-DONG + FRANTIC PENDULUM + ROOM SHUDDER
   const triggerGrandfatherClockToll = useCallback(
     (msg?: string) => {
       setRoomShuddering(true);
@@ -321,34 +373,19 @@ export function PointAndClickStage({
     return () => clearTimeout(t);
   }, [currentRoomId, activeArtifact, transitionState, triggerBathtubEmergence]);
 
-  // PERIPHERAL SHADOW DETECTION: Vanishes with cold breath when your flashlight hits it!
   useEffect(() => {
-    if (!peripheralGhost || peripheralGhost.vanishing || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const gx = rect.left + (peripheralGhost.x / 100) * rect.width;
-    const gy = rect.top + (peripheralGhost.y / 100) * rect.height;
-    const dist = Math.hypot(pointer.x - gx, pointer.y - gy);
-
-    if (dist < 175) {
-      setPeripheralGhost((prev) => (prev ? { ...prev, vanishing: true } : null));
-      soundEngine.playEerieBreath();
-      pulseDread(0.45, 1100);
-      showTemporaryMessage('Something just slipped out of your flashlight beam...', 3600);
-      setTimeout(() => {
-        setPeripheralGhost(null);
-      }, 360);
-    }
-  }, [pointer, peripheralGhost, pulseDread, showTemporaryMessage]);
+    if (!peripheralGhost) return;
+    const timer = setTimeout(() => setPeripheralGhost(null), 7000);
+    return () => clearTimeout(timer);
+  }, [peripheralGhost]);
 
   // PSYCHOLOGICAL & ATMOSPHERIC HORROR DIRECTOR
   useEffect(() => {
     if (tvExperienceOpen) return;
-
-    const isHouse = round.mode === 'point_and_click_house';
     const intervalMs = isHouse ? 9200 : 12800;
 
     const timer = setInterval(() => {
-      if (tvExperienceOpen || activeArtifact || transitionState !== 'idle') return;
+      if (tvExperienceOpen || activeArtifact || safeVisible || transitionState !== 'idle') return;
 
       if (!hasEnteredHouse) {
         if (Math.random() < 0.65) {
@@ -373,19 +410,7 @@ export function PointAndClickStage({
         );
       } else if (currentRoomId === 'house-living' && roll < 0.43) {
         triggerGrandfatherClockToll();
-      } else if (roll < 0.58) {
-        const sideLeft = Math.random() < 0.5;
-        setPeripheralGhost({
-          img: pickRandomGhost(),
-          x: sideLeft ? 16 + Math.random() * 14 : 72 + Math.random() * 14,
-          y: 34 + Math.random() * 20,
-          widthPct: 12,
-          vanishing: false,
-        });
-        setTimeout(() => {
-          setPeripheralGhost(null);
-        }, 7000);
-      } else if (roll < 0.74) {
+      } else if (roll >= 0.58 && roll < 0.74) {
         soundEngine.dropToSilence(3200);
         setFlashlightBlackout(true);
         pulseDread(0.9, 2700);
@@ -402,40 +427,48 @@ export function PointAndClickStage({
           setTimeout(() => setWallGraffiti(null), 5500);
         }, 2350);
       } else if (roll < 0.86) {
-        setSubliminalGhost(pickRandomGhost());
-        soundEngine.playSubliminalThud();
-        pulseDread(0.75, 450);
-        setTimeout(() => {
-          setSubliminalGhost(null);
-        }, 125);
+        const id = currentRoomId + ':peripheral';
+        if (triggeredScares.has(id)) return;
+        const sideLeft = Math.random() < 0.5;
+        setPeripheralGhost({
+          id,
+          img: pickRandomGhost(ghostImages),
+          x: sideLeft ? 16 + Math.random() * 14 : 72 + Math.random() * 14,
+          y: 34 + Math.random() * 20,
+          widthPct: 12,
+          heightPct: 20,
+          caption: 'THE SHADOW TURNED TOWARD YOU',
+          screamType: 'corridor_screech',
+        });
       } else {
+        if (triggeredScares.has(currentRoomId + ':stalker')) return;
         soundEngine.dropToSilence(3800);
         soundEngine.playGhostlyHum();
         pulseDread(0.55, 4200);
-        setStalkerImg(pickRandomGhost());
-        setStalkerActive(true);
-        setStalkerWhisper(
+        showStalker(
+          pickRandomGhost(ghostImages),
+          5600,
           isHouse
             ? 'The house drops into dead silence... a child’s faint humming echoes inside the room.'
             : 'Everything falls silent... someone is standing completely motionless in the dark.'
         );
-        setTimeout(() => {
-          setStalkerActive(false);
-          setStalkerWhisper(null);
-        }, 5600);
       }
     }, intervalMs);
 
     return () => clearInterval(timer);
   }, [
-    round.mode,
+    isHouse,
+    ghostImages,
     hasEnteredHouse,
     currentRoomId,
     activeArtifact,
+    safeVisible,
     transitionState,
     tvExperienceOpen,
+    triggeredScares,
     pulseDread,
     showTemporaryMessage,
+    showStalker,
     triggerThunderstorm,
     triggerGrandfatherClockToll,
   ]);
@@ -447,17 +480,17 @@ export function PointAndClickStage({
       soundEngine.init();
       soundEngine.playDoorCreak();
       setHoveredHotspot(null);
-      setStalkerActive(false);
-      setStalkerWhisper(null);
+      stopStalker();
       setPeripheralGhost(null);
+      setWindowWatcherVisible(false);
       setWallGraffiti(null);
       setBathtubStage('hidden');
       setDollyOrigin({ x: doorX, y: doorY });
       setTransitionState('entering');
 
-      const shouldHallwayScare =
+      const showHallwayGhost =
         !enteringHouse &&
-        round.mode === 'point_and_click_house' &&
+        isHouse &&
         !hallwayScareUsedRef.current &&
         discoveredClues.length >= 3 &&
         Math.random() < 0.55;
@@ -489,18 +522,20 @@ export function PointAndClickStage({
               setRoomShuddering(false);
             }, 720);
             showTemporaryMessage(
-              'SLAM! The front door bolted shut behind you. A demonic force seals the map until every truth inside is uncovered.',
+              'SLAM! The front door bolted shut behind you. Find the marked notes and the lockbox in the Living Room.',
               5600
             );
           }, 260);
-        } else if (shouldHallwayScare) {
+        } else if (showHallwayGhost) {
           hallwayScareUsedRef.current = true;
-          onTriggerRoomJumpscare(
-            GHOST_HOLLOW_NUN,
-            'SHE WAS WAITING IN THE HALLWAY',
-            'corridor_screech'
-          );
-        } else if (round.mode === 'point_and_click_house') {
+          setPeripheralGhost({
+            id: 'blackwood-hallway',
+            img: BLACKWOOD_PANELS.hallway,
+            x: 50, y: 40, widthPct: 12, heightPct: 20,
+            caption: 'SHE WAS WAITING IN THE HALLWAY',
+            screamType: 'corridor_screech',
+          });
+        } else if (isHouse) {
           if (targetId === 'house-foyer' && nextVisitCount >= 2) {
             soundEngine.playEerieBreath();
             showTemporaryMessage(
@@ -517,13 +552,13 @@ export function PointAndClickStage({
             setWallGraffiti('TURN AROUND');
             soundEngine.playDoorCreak();
             setTimeout(() => setWallGraffiti(null), 5000);
-          } else if (Math.random() < 0.35) {
+          } else if (!triggeredScares.has(targetId + ':peripheral') && Math.random() < 0.35) {
             setPeripheralGhost({
-              img: pickRandomGhost(),
-              x: 50,
-              y: 40,
-              widthPct: 11,
-              vanishing: false,
+              id: targetId + ':peripheral',
+              img: pickRandomGhost(ghostImages),
+              x: 50, y: 40, widthPct: 11, heightPct: 20,
+              caption: 'THE SHADOW TURNED TOWARD YOU',
+              screamType: 'corridor_screech',
             });
           }
         }
@@ -532,27 +567,84 @@ export function PointAndClickStage({
     [
       currentRoomId,
       transitionState,
-      round.mode,
+      isHouse,
+      ghostImages,
       discoveredClues.length,
-      onTriggerRoomJumpscare,
+      triggeredScares,
       pulseDread,
       showTemporaryMessage,
+      stopStalker,
     ]
   );
+
+  const closeSafe = useCallback(() => setSafeVisible(false), []);
+  const trySafe = useCallback((digits: number[]) => {
+    const correct = BLACKWOOD_SAFE_DIALS.every(({ digit }, index) => digit === digits[index]);
+    soundEngine.playSafeClick(correct ? 'release' : 'blocked');
+    if (correct) setSafeStatus('open');
+    return correct;
+  }, []);
+  const takeBedroomKey = useCallback(() => {
+    if (safeStatus !== 'open') return;
+    setSafeStatus('key-taken');
+    soundEngine.playKeyPickup();
+  }, [safeStatus]);
+
+  const playScare = (id: string, image: string, caption: string, scream: ScreamType) => {
+    setTriggeredScares((previous) => new Set(previous).add(id));
+    onTriggerRoomJumpscare(image, caption, scream);
+  };
+
+  const wardrobe = currentRoom?.hotspots.find((spot) => spot.kind === 'flashlight-scare');
+  const stalkerSpot = currentRoom?.stalkerSpot;
+  const stalkerId = currentRoomId + ':stalker';
+  const windowWatcher = windowWatcherVisible ? WINDOW_WATCHERS[currentRoomId] : undefined;
+  const bathtubGhost = currentRoomId === 'house-bathroom' && bathtubStage !== 'hidden' &&
+    !triggeredScares.has(BATHTUB_GHOST.id) ? BATHTUB_GHOST : undefined;
+
+  const targets: (BeamScareTarget | null | undefined)[] = [
+    bathtubGhost,
+    windowWatcher,
+    peripheralGhost,
+    stalkerActive && stalkerSpot ? {
+      ...stalkerSpot,
+      id: stalkerId,
+      img: stalkerImg,
+      heightPct: 21,
+      caption: 'DO NOT LOOK AT IT',
+      screamType: 'corridor_screech',
+    } : undefined,
+    wardrobe ? {
+      id: wardrobe.id,
+      x: wardrobe.x, y: wardrobe.y, widthPct: wardrobe.w, heightPct: wardrobe.h,
+      img: wardrobe.scareEntityImg || ghostImages[0],
+      caption: wardrobe.scareText || 'IT IS RIGHT IN FRONT OF YOU',
+      screamType: wardrobe.scareScream || 'asylum_shriek',
+    } : undefined,
+  ];
+  const beamTarget = canTriggerBeamScare && aimingFlashlight && !flashlightBlackout &&
+    !activeArtifact && !safeVisible && transitionState === 'idle'
+    ? targets.find((target) => target && !triggeredScares.has(target.id) &&
+        Math.abs(normPointer.x * 100 - target.x) <= target.widthPct / 2 &&
+        Math.abs(normPointer.y * 100 - target.y) <= target.heightPct / 2)
+    : undefined;
+
+  useBeamScare(beamTarget?.id, (id) => {
+    if (!beamTarget || beamTarget.id !== id || triggeredScares.has(id)) return;
+    if (id === stalkerId) stopStalker();
+    if (id === BATHTUB_GHOST.id) {
+      if (bathtubTimerRef.current) clearTimeout(bathtubTimerRef.current);
+      setBathtubStage('hidden');
+    }
+    if (id === peripheralGhost?.id) setPeripheralGhost(null);
+    playScare(id, beamTarget.img, beamTarget.caption, beamTarget.screamType);
+  });
 
   const handleHotspotClick = (spot: RoomHotspot) => {
     soundEngine.init();
 
-    if (spot.kind === 'door' && spot.targetRoomId) {
-      if (spot.requiresKey && !collectedKeys.has(spot.requiresKey)) {
-        soundEngine.playGhostKnock();
-        showTemporaryMessage(
-          spot.lockedMessage || 'The door is bolted shut. You need a key to open it.',
-          4800
-        );
-        return;
-      }
-      navigateToRoom(spot.targetRoomId, spot.x, spot.y, Boolean(spot.entersHouse));
+    if (spot.kind === 'safe') {
+      setSafeVisible(true);
       return;
     }
 
@@ -565,37 +657,36 @@ export function PointAndClickStage({
       return;
     }
 
-    if (spot.kind === 'clue' && spot.clueId && spot.clueText) {
-      const isNew = !discoveredIdSet.has(spot.clueId);
-      let grantedKey = false;
+    if (spot.kind === 'door' && spot.targetRoomId) {
+      if (spot.requiresBedroomKey && safeStatus !== 'key-taken') {
+        soundEngine.playGhostKnock();
+        showTemporaryMessage(
+          spot.lockedMessage || 'The door is bolted shut. You need a key to open it.',
+          4800
+        );
+        return;
+      }
+      navigateToRoom(spot.targetRoomId, spot.x, spot.y, Boolean(spot.entersHouse));
+      return;
+    }
 
-      if (spot.grantsKey && !collectedKeys.has(spot.grantsKey)) {
-        grantedKey = true;
-        setCollectedKeys((prev) => new Set(prev).add(spot.grantsKey!));
-        soundEngine.playKeyPickup();
-      } else if (spot.id === 'h-diary') {
+    if (spot.kind === 'clue' && spot.clueId && spot.clueText) {
+      const clue = {
+        id: spot.clueId,
+        title: spot.clueTitle || spot.label,
+        text: spot.clueText,
+        safeSymbol: spot.safeSymbol,
+        room: round.mode === 'point_and_click_house' ? currentRoom?.name : undefined,
+        hint: spot.clueSubtext,
+      };
+      if (spot.clueRole === 'location' && round.mode === 'point_and_click_house') {
         soundEngine.playMusicBox();
       } else {
         soundEngine.playEerieClueFound();
       }
 
-      if (isNew) {
-        onDiscoverClue({
-          id: spot.clueId,
-          title: spot.clueTitle || spot.label,
-          text: spot.clueText,
-        });
-      }
-
-      setActiveArtifact({
-        artifactType: spot.artifactType || 'envelope',
-        title: spot.clueTitle || spot.label,
-        clueText: spot.clueText,
-        subtext: spot.clueSubtext || '',
-        isNew,
-        isLocationClue: spot.clueRole === 'location',
-        grantedKey,
-      });
+      if (!discoveredIdSet.has(clue.id)) onDiscoverClue(clue);
+      setActiveArtifact({ artifactType: spot.artifactType || 'envelope', clue });
       return;
     }
 
@@ -611,9 +702,9 @@ export function PointAndClickStage({
 
       const alreadyScared = triggeredScares.has(spot.id);
       if (!alreadyScared) {
-        setTriggeredScares((prev) => new Set(prev).add(spot.id));
-        onTriggerRoomJumpscare(
-          spot.scareEntityImg || GHOST_HOLLOW_NUN,
+        playScare(
+          spot.id,
+          spot.scareEntityImg || ghostImages[0],
           spot.scareText || 'IT IS RIGHT IN FRONT OF YOU',
           spot.scareScream || 'asylum_shriek'
         );
@@ -650,10 +741,8 @@ export function PointAndClickStage({
           setRoomFlickering(true);
           pulseDread(0.65, 2400);
           soundEngine.playDoorCreak();
-          setStalkerImg(GHOST_HOLLOW_NUN);
-          setStalkerActive(true);
+          if (!triggeredScares.has(stalkerId)) showStalker(ghostImages[0], 2800);
           setTimeout(() => setRoomFlickering(false), 850);
-          setTimeout(() => setStalkerActive(false), 2800);
           if (spot.spookyMessage) showTemporaryMessage(spot.spookyMessage, 4600);
           break;
         case 'clock':
@@ -664,10 +753,10 @@ export function PointAndClickStage({
           soundEngine.playDoorSlam();
           pulseDread(0.7, 2000);
           setRoomFlickering(true);
-          setStalkerImg(GHOST_CLOSET_STALKER);
-          setStalkerActive(true);
+          if (!triggeredScares.has(stalkerId)) {
+            showStalker(isHouse ? BLACKWOOD_PANELS.stalker : ghostImages[0], 3000);
+          }
           setTimeout(() => setRoomFlickering(false), 750);
-          setTimeout(() => setStalkerActive(false), 2100);
           if (spot.spookyMessage) showTemporaryMessage(spot.spookyMessage, 4600);
           break;
         case 'bathtub':
@@ -683,26 +772,10 @@ export function PointAndClickStage({
     }
   };
 
-  const handleStalkerClick = () => {
-    const img = stalkerImg;
-    setStalkerActive(false);
-    setStalkerWhisper(null);
-    onTriggerRoomJumpscare(img, 'DO NOT LOOK AT IT', 'corridor_screech');
-  };
-
-  const handleBathtubHeadClick = () => {
-    setBathtubStage('hidden');
-    onTriggerRoomJumpscare(
-      DROWNED_BATHTUB_HEAD,
-      'CLARA PULLED YOU INTO THE WATER',
-      'mirror_wail'
-    );
-  };
-
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = stageRef.current?.getBoundingClientRect();
-    setPointer({ x: e.clientX, y: e.clientY });
     if (rect && rect.width > 0 && rect.height > 0) {
+      setAimingFlashlight(true);
       setNormPointer({
         x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
         y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
@@ -712,13 +785,12 @@ export function PointAndClickStage({
 
   if (!currentRoom) return null;
 
-  const isHouse = round.mode === 'point_and_click_house';
   const roomProfile = getRoomFxProfile(currentRoom.id);
   const hoveredLocked = Boolean(
-    hoveredHotspot?.requiresKey && !collectedKeys.has(hoveredHotspot.requiresKey)
+    hoveredHotspot?.requiresBedroomKey && safeStatus !== 'key-taken'
   );
   const currentVisits = roomVisits[currentRoom.id] || 1;
-  const activeSubtitle = externalWhisper || stalkerWhisper || eventMessage;
+  const activeSubtitle = eventMessage || externalWhisper || stalkerWhisper;
 
   // Room elements stay 100% rock-steady with the rigid room; only foreground dust/mist glides gently for spatial depth!
   const midShiftX = 0;
@@ -758,6 +830,11 @@ export function PointAndClickStage({
     <div
       ref={stageRef}
       onPointerMove={handlePointerMove}
+      onPointerLeave={() => setAimingFlashlight(false)}
+      onPointerCancel={() => setAimingFlashlight(false)}
+      onPointerUp={(event) => {
+        if (event.pointerType === 'touch') setAimingFlashlight(false);
+      }}
       className="relative w-full h-full overflow-hidden bg-black select-none"
     >
       {/* 3D DEPTH-DISPLACED, NORMAL-LIT ROOM VIEWPORT WITH DOORWAY DOLLY */}
@@ -789,19 +866,21 @@ export function PointAndClickStage({
             transition: 'transform 120ms ease-out',
           }}
         >
-          {/* 1. Exterior Upstairs Window: Only backlit during real lightning flash! */}
-          {currentRoom.id === 'house-exterior' && windowWatcherVisible && lightningIntensity > 0.12 && (
+          {windowWatcher && !triggeredScares.has(windowWatcher.id) && (
             <img
-              src={GHOST_HOLLOW_NUN}
+              src={windowWatcher.img}
               alt=""
               draggable={false}
-              className="embedded-entity absolute pointer-events-none"
+              className="embedded-entity absolute pointer-events-none transition-opacity duration-200"
               style={{
-                left: '50.8%',
-                top: '20%',
-                width: '8.2%',
-                opacity: Math.min(0.85, lightningIntensity * 0.9),
-                filter: 'grayscale(100%) contrast(1.8) brightness(0.6) blur(0.6px)',
+                left: windowWatcher.x + '%',
+                top: windowWatcher.y + '%',
+                width: windowWatcher.widthPct + '%',
+                opacity: Math.max(
+                  0.17 + beamLightAt(windowWatcher.x, windowWatcher.y) * 0.47,
+                  lightningIntensity * 0.85
+                ),
+                filter: 'grayscale(100%) contrast(1.8) brightness(0.65) blur(0.6px)',
                 transform: 'translate(-50%, -50%)',
               }}
             />
@@ -833,27 +912,22 @@ export function PointAndClickStage({
               />
 
               {/* Perspective-slanted clip along the clawfoot bathtub rim — smaller, natural scale! */}
-              {bathtubStage !== 'hidden' && (
+              {bathtubGhost && (
                 <div
-                  className="absolute overflow-hidden pointer-events-auto"
+                  className="absolute overflow-hidden pointer-events-none"
                   style={{
-                    left: '72.5%',
-                    top: '41%',
-                    width: '13.5%',
-                    height: '21%',
+                    left: (bathtubGhost.x - bathtubGhost.widthPct / 2) + '%',
+                    top: (bathtubGhost.y - bathtubGhost.heightPct / 2) + '%',
+                    width: bathtubGhost.widthPct + '%',
+                    height: bathtubGhost.heightPct + '%',
                     clipPath: 'polygon(0% 0%, 100% 0%, 100% 98%, 0% 80%)',
                   }}
                 >
-                  <button
-                    type="button"
-                    onClick={handleBathtubHeadClick}
-                    aria-label="Drowned apparition rising from bathtub"
-                    className={`relative w-full h-full bg-transparent border-0 p-0 cursor-pointer focus:outline-none ${
-                      bathtubStage === 'rising' ? 'bathtub-head-rise' : 'bathtub-head-sink'
-                    }`}
+                  <div
+                    className={bathtubStage === 'rising' ? 'bathtub-head-rise h-full w-full' : 'bathtub-head-sink h-full w-full'}
                   >
                     <img
-                      src={DROWNED_BATHTUB_HEAD}
+                      src={bathtubGhost.img}
                       alt=""
                       draggable={false}
                       className="w-full h-full object-contain transition-opacity duration-150"
@@ -867,7 +941,7 @@ export function PointAndClickStage({
                           'radial-gradient(ellipse 56% 62% at 50% 56%, black 38%, transparent 88%)',
                       }}
                     />
-                  </button>
+                  </div>
 
                   {/* Water surface foam & ripples at the exact bathtub waterline */}
                   <div
@@ -909,22 +983,6 @@ export function PointAndClickStage({
                 </div>
               )}
 
-              {windowWatcherVisible && lightningIntensity > 0.12 && (
-                <img
-                  src={GHOST_MIRROR_BRIDE}
-                  alt=""
-                  draggable={false}
-                  className="embedded-entity absolute pointer-events-none"
-                  style={{
-                    left: '39%',
-                    top: '34%',
-                    width: '12.5%',
-                    opacity: Math.min(0.85, lightningIntensity * 0.85),
-                    filter: 'grayscale(100%) contrast(1.8) brightness(0.65) blur(0.6px)',
-                    transform: 'translate(-50%, -50%)',
-                  }}
-                />
-              )}
             </>
           )}
 
@@ -945,40 +1003,31 @@ export function PointAndClickStage({
             </div>
           )}
 
-          {/* Silent Peripheral Shadow — lit only by dim edge light, vanishes cleanly when swept */}
-          {peripheralGhost && (
+          {peripheralGhost && !triggeredScares.has(peripheralGhost.id) && (
             <img
               src={peripheralGhost.img}
               alt=""
               draggable={false}
-              className={`embedded-entity absolute pointer-events-none transition-all duration-300 ${
-                peripheralGhost.vanishing ? 'opacity-0 scale-110' : 'ghost-drift'
-              }`}
+              className="embedded-entity absolute pointer-events-none transition-opacity duration-300 ghost-drift"
               style={{
-                left: `${peripheralGhost.x}%`,
-                top: `${peripheralGhost.y}%`,
-                width: `${peripheralGhost.widthPct}%`,
-                opacity: peripheralGhost.vanishing
-                  ? 0
-                  : 0.15 + beamLightAt(peripheralGhost.x, peripheralGhost.y) * 0.52,
+                left: peripheralGhost.x + '%',
+                top: peripheralGhost.y + '%',
+                width: peripheralGhost.widthPct + '%',
+                opacity: 0.15 + beamLightAt(peripheralGhost.x, peripheralGhost.y) * 0.52,
                 filter: 'grayscale(100%) contrast(1.6) brightness(0.48) blur(0.5px)',
-                transform: 'translate(-50%, -50%)',
+                translate: '-50% -50%',
               }}
             />
           )}
 
-          {/* Motionless Depth-Lit Stalker (Blends into dark shadows until your beam reveals it!) */}
-          {stalkerActive && (
-            <button
-              type="button"
-              onClick={handleStalkerClick}
-              aria-label="Shadowy figure"
-              className="absolute z-15 pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none ghost-drift"
+          {stalkerActive && !triggeredScares.has(stalkerId) && (
+            <div
+              className="absolute z-15 pointer-events-none ghost-drift"
               style={{
-                left: `${currentRoom.stalkerSpot.x}%`,
-                top: `${currentRoom.stalkerSpot.y}%`,
-                width: `${currentRoom.stalkerSpot.widthPct}%`,
-                transform: 'translate(-50%, -50%)',
+                left: currentRoom.stalkerSpot.x + '%',
+                top: currentRoom.stalkerSpot.y + '%',
+                width: currentRoom.stalkerSpot.widthPct + '%',
+                translate: '-50% -50%',
               }}
             >
               <img
@@ -988,10 +1037,10 @@ export function PointAndClickStage({
                 className="embedded-entity w-full h-auto transition-opacity duration-150"
                 style={{
                   opacity: 0.18 + stalkerLight * 0.68,
-                  filter: `grayscale(100%) contrast(1.6) brightness(${(0.32 + stalkerLight * 0.45).toFixed(2)})`,
+                  filter: 'grayscale(100%) contrast(1.6) brightness(' + (0.32 + stalkerLight * 0.45).toFixed(2) + ')',
                 }}
               />
-            </button>
+            </div>
           )}
         </div>
 
@@ -1036,7 +1085,7 @@ export function PointAndClickStage({
         </div>
 
         {/* PURE INVISIBLE ZERO-OUTLINE IMMERSIVE HOTSPOTS */}
-        {currentRoom.hotspots.map((spot) => (
+        {currentRoom.hotspots.filter((spot) => spot.kind !== 'flashlight-scare').map((spot) => (
           <button
             key={spot.id}
             type="button"
@@ -1044,6 +1093,7 @@ export function PointAndClickStage({
             onMouseEnter={() => setHoveredHotspot(spot)}
             onMouseLeave={() => setHoveredHotspot((prev) => (prev?.id === spot.id ? null : prev))}
             aria-label={spot.label}
+            disabled={transitionState !== 'idle'}
             className="absolute -translate-x-1/2 -translate-y-1/2 z-20 bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-1 focus-visible:outline-rose-500/40"
             style={{
               left: `${spot.x}%`,
@@ -1051,7 +1101,13 @@ export function PointAndClickStage({
               width: `${spot.w}%`,
               height: `${spot.h}%`,
             }}
-          />
+          >
+            {spot.kind === 'safe' && (
+              <span className="safe-room-marker" aria-hidden="true">
+                <LockKeyhole className="h-3 w-3" />
+              </span>
+            )}
+          </button>
         ))}
       </div>
 
@@ -1061,17 +1117,6 @@ export function PointAndClickStage({
           className="fixed inset-0 z-30 bg-sky-50 pointer-events-none"
           style={{ opacity: Math.min(0.62, (lightningIntensity - 0.35) * 0.95) }}
         />
-      )}
-
-      {/* 125ms Subliminal Apparition Flash */}
-      {subliminalGhost && (
-        <div className="fixed inset-0 z-30 pointer-events-none flex items-center justify-center bg-black/35">
-          <img
-            src={subliminalGhost}
-            alt=""
-            className="w-full h-full object-cover opacity-35 mix-blend-lighten contrast-150"
-          />
-        </div>
       )}
 
       {/* Subtle film scanlines */}
@@ -1106,9 +1151,19 @@ export function PointAndClickStage({
 
       {/* Atmospheric Whisper / Story Event Subtitle */}
       {activeSubtitle && !activeArtifact && (
-        <div className="fixed bottom-11 left-1/2 -translate-x-1/2 z-30 max-w-2xl px-4 text-center text-rose-100/92 text-xs sm:text-sm font-medium italic tracking-wide pointer-events-none drop-shadow-[0_2px_14px_rgba(0,0,0,1)]">
+        <div className="fixed bottom-11 left-1/2 -translate-x-1/2 z-30 w-full max-w-2xl px-4 text-center text-rose-100/92 text-xs sm:text-sm font-medium italic tracking-wide pointer-events-none drop-shadow-[0_2px_14px_rgba(0,0,0,1)]">
           {activeSubtitle}
         </div>
+      )}
+
+      {safeVisible && (
+        <SafeInspector
+          status={safeStatus}
+          notes={discoveredClues}
+          onTry={trySafe}
+          onTakeKey={takeBedroomKey}
+          onClose={closeSafe}
+        />
       )}
 
       {/* REAL INTERACTIVE PHYSICAL ARTIFACT INSPECTOR */}

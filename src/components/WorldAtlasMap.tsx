@@ -43,6 +43,9 @@ interface FloatingMinimapProps {
   disabled?: boolean;
   roundNumber: number;
   horrorMode?: boolean;
+  isMapLocked: boolean;
+  lockedLabel?: string;
+  lockedHint?: string;
   cluesFound: number;
   totalClues: number;
   onLockedAttempt?: (message: string) => void;
@@ -55,13 +58,14 @@ export function FloatingWorldMinimap({
   disabled = false,
   roundNumber,
   horrorMode = false,
+  isMapLocked,
+  lockedLabel,
+  lockedHint,
   cluesFound,
   totalClues,
   onLockedAttempt,
 }: FloatingMinimapProps) {
   const [expanded, setExpanded] = useState(false);
-  // Maps 1-3 are freely openable; ONLY Maps 4 & 5 (horrorMode) are sealed by demonic power until all clues are uncovered!
-  const isMapLocked = horrorMode && cluesFound < totalClues;
   const [collapsed, setCollapsed] = useState(horrorMode);
   const [hoverCountry, setHoverCountry] = useState<string | null>(null);
   const [sealShaking, setSealShaking] = useState(false);
@@ -237,7 +241,7 @@ export function FloatingWorldMinimap({
     const remaining = totalClues - cluesFound;
     soundEngine.playDemonicSealBlock();
     onLockedAttempt?.(
-      `A demonic force holds the map shut — uncover ${remaining} more ${
+      lockedHint ?? `A demonic force holds the map shut — uncover ${remaining} more ${
         remaining === 1 ? 'truth' : 'truths'
       } inside to shatter the seal.`
     );
@@ -256,7 +260,7 @@ export function FloatingWorldMinimap({
         >
           <Flame className="w-3.5 h-3.5 text-rose-500 shrink-0" />
           <span className="font-mono-data">
-            Map Sealed · {cluesFound}/{totalClues}
+            {lockedLabel ?? `Map Sealed · ${cluesFound}/${totalClues}`}
           </span>
         </button>
       </div>
