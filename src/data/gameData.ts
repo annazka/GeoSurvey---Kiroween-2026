@@ -30,7 +30,7 @@ export interface PanoramaEntity {
   focusOpacity: number;
 }
 
-export type HotspotKind = 'clue' | 'scare' | 'door' | 'spooky';
+export type HotspotKind = 'clue' | 'scare' | 'tv' | 'door' | 'spooky';
 
 export interface RoomHotspot {
   id: string;
@@ -576,15 +576,12 @@ export const ROUNDS: GameRound[] = [
           },
           {
             id: 'h-tv',
-            label: 'Touch Dusty CRT Television',
+            label: 'Watch Dusty CRT Television',
             x: 23,
             y: 46,
             w: 20,
             h: 26,
-            kind: 'scare',
-            scareEntityImg: GHOST_TV_STATIC,
-            scareScream: 'tv_banshee',
-            scareText: 'THE STATIC SCREAMED AT YOU',
+            kind: 'tv',
           },
           {
             id: 'h-clock',
@@ -596,7 +593,7 @@ export const ROUNDS: GameRound[] = [
             kind: 'spooky',
             spookyEffect: 'clock',
             spookyMessage:
-              'DING... DONG... The rusted pendulum swings violently — the hands are frozen at 3:07 AM. Every clock in this house stopped at the same second.',
+              'DING... DONG... The grandfather clock rings out by itself — the hands are frozen at 3:07 AM. Every clock in this house stopped at the same second.',
           },
           {
             id: 'h-rocking-chair',
