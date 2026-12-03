@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, DoorOpen, Lock, LockKeyhole, Search } from 'lucide-react';
+import { Check, DoorOpen, Lock, LockKeyhole, Search, Tv } from 'lucide-react';
 import {
   ASYLUM_SCARE_IMAGES,
   BLACKWOOD_PANELS,
@@ -15,14 +15,17 @@ import type { DiscoveredClueItem } from './PanoramaStage';
 import { ArtifactInspector, type ActiveArtifact } from './ArtifactInspector';
 import { SafeInspector, type SafeStatus } from './SafeInspector';
 import { DepthRoomRenderer, type RoomFxProfile } from './DepthRoomRenderer';
+import { TelevisionExperience } from './TelevisionExperience';
 
 interface PointAndClickStageProps {
   round: GameRound;
   brightFlashlight: boolean;
   canTriggerBeamScare: boolean;
+  soundOn: boolean;
   discoveredClues: DiscoveredClueItem[];
   onDiscoverClue: (clue: DiscoveredClueItem) => void;
   onTriggerRoomJumpscare: (entityImg: string, caption: string, screamType: ScreamType) => void;
+  onToggleSound: () => void;
   onRoomChange?: (roomName: string) => void;
   externalWhisper?: string | null;
 }
@@ -99,9 +102,11 @@ export function PointAndClickStage({
   round,
   brightFlashlight,
   canTriggerBeamScare,
+  soundOn,
   discoveredClues,
   onDiscoverClue,
   onTriggerRoomJumpscare,
+  onToggleSound,
   onRoomChange,
   externalWhisper,
 }: PointAndClickStageProps) {
@@ -130,7 +135,6 @@ export function PointAndClickStage({
 
   // Continuous WebGL-driven Room Motion States
   const [lightningIntensity, setLightningIntensity] = useState(0);
-  const [clockTolling, setClockTolling] = useState(false);
   const [bathtubStage, setBathtubStage] = useState<BathtubStage>('hidden');
   const [portraitBleeding, setPortraitBleeding] = useState(false);
   const [mirrorWiped, setMirrorWiped] = useState(false);
@@ -147,6 +151,10 @@ export function PointAndClickStage({
   const [peripheralGhost, setPeripheralGhost] = useState<BeamScareTarget | null>(null);
 
   const [triggeredScares, setTriggeredScares] = useState<Set<string>>(new Set());
+  const [tvExperienceOpen, setTvExperienceOpen] = useState(false);
+  const [tvScareSeen, setTvScareSeen] = useState(false);
+  const markTvScareSeen = useCallback(() => setTvScareSeen(true), []);
+  const closeTvExperience = useCallback(() => setTvExperienceOpen(false), []);
   const hallwayScareUsedRef = useRef(false);
   const autoBathtubTriggeredRef = useRef(false);
   const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -199,7 +207,6 @@ export function PointAndClickStage({
     setWallGraffiti(null);
     setLightningIntensity(0);
     setDreadIntensity(0);
-    setClockTolling(false);
     setBathtubStage('hidden');
     setPortraitBleeding(false);
     setMirrorWiped(false);
@@ -207,6 +214,8 @@ export function PointAndClickStage({
     stopStalker();
     setPeripheralGhost(null);
     setTriggeredScares(new Set());
+    setTvExperienceOpen(false);
+    setTvScareSeen(false);
     setTransitionState('idle');
     hallwayScareUsedRef.current = false;
     autoBathtubTriggeredRef.current = false;
@@ -327,7 +336,6 @@ export function PointAndClickStage({
   // LOUD GRANDFATHER CLOCK DING-DONG + FRANTIC PENDULUM + ROOM SHUDDER
   const triggerGrandfatherClockToll = useCallback(
     (msg?: string) => {
-      setClockTolling(true);
       setRoomShuddering(true);
       pulseDread(0.6, 2600);
       soundEngine.dropToSilence(3600);
@@ -341,7 +349,6 @@ export function PointAndClickStage({
         setTimeout(() => setRoomShuddering(true), 60);
         setTimeout(() => setRoomShuddering(false), 620);
       }, 1060);
-      setTimeout(() => setClockTolling(false), 3800);
     },
     [pulseDread, showTemporaryMessage]
   );
@@ -374,10 +381,11 @@ export function PointAndClickStage({
 
   // PSYCHOLOGICAL & ATMOSPHERIC HORROR DIRECTOR
   useEffect(() => {
+    if (tvExperienceOpen) return;
     const intervalMs = isHouse ? 9200 : 12800;
 
     const timer = setInterval(() => {
-      if (activeArtifact || safeVisible || transitionState !== 'idle') return;
+      if (tvExperienceOpen || activeArtifact || safeVisible || transitionState !== 'idle') return;
 
       if (!hasEnteredHouse) {
         if (Math.random() < 0.65) {
@@ -456,6 +464,7 @@ export function PointAndClickStage({
     activeArtifact,
     safeVisible,
     transitionState,
+    tvExperienceOpen,
     triggeredScares,
     pulseDread,
     showTemporaryMessage,
@@ -636,6 +645,15 @@ export function PointAndClickStage({
 
     if (spot.kind === 'safe') {
       setSafeVisible(true);
+      return;
+    }
+
+    if (spot.kind === 'tv') {
+      soundEngine.cancelDreadSilence();
+      void soundEngine.resumeAudio();
+      setRoomShuddering(false);
+      setHoveredHotspot(null);
+      setTvExperienceOpen(true);
       return;
     }
 
@@ -884,28 +902,6 @@ export function PointAndClickStage({
             </div>
           )}
 
-          {/* 3. Living Room: Grandfather Clock Brass Pendulum behind glass (synced to flashlight!) */}
-          {currentRoom.id === 'house-living' && (
-            <div
-              className="absolute pointer-events-none flex flex-col items-center"
-              style={{
-                left: '68.4%',
-                top: '38.5%',
-                opacity: 0.35 + beamLightAt(68, 45) * 0.65,
-                transform: 'translateX(-50%)',
-              }}
-            >
-              <div
-                className={`flex flex-col items-center ${
-                  clockTolling ? 'clock-pendulum-toll' : 'clock-pendulum'
-                }`}
-              >
-                <div className="w-[2px] h-14 sm:h-16 bg-amber-300/60 shadow-[0_0_5px_rgba(251,191,36,0.35)]" />
-                <div className="w-4 h-4 rounded-full bg-gradient-to-br from-amber-200/75 to-amber-800/85 border border-amber-100/30 -mt-0.5" />
-              </div>
-            </div>
-          )}
-
           {/* 4. Bathroom: DEPTH-OCCLUDED & FLASHLIGHT-LIT BATHTUB EMERGENCE (Zero flat PNG look!) */}
           {currentRoom.id === 'house-bathroom' && (
             <>
@@ -1142,6 +1138,8 @@ export function PointAndClickStage({
             <Lock className="w-3.5 h-3.5 text-rose-400 shrink-0" />
           ) : hoveredHotspot.kind === 'door' ? (
             <DoorOpen className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          ) : hoveredHotspot.kind === 'tv' ? (
+            <Tv className="w-3.5 h-3.5 text-sky-300 shrink-0" />
           ) : hoveredHotspot.clueId && discoveredIdSet.has(hoveredHotspot.clueId) ? (
             <Check className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           ) : (
@@ -1174,6 +1172,16 @@ export function PointAndClickStage({
         onClose={() => setActiveArtifact(null)}
         onPhotoCorrupted={() => setPortraitBleeding(true)}
       />
+
+      {tvExperienceOpen && (
+        <TelevisionExperience
+          shouldScare={!tvScareSeen}
+          soundOn={soundOn}
+          onFirstScare={markTvScareSeen}
+          onClose={closeTvExperience}
+          onToggleSound={onToggleSound}
+        />
+      )}
     </div>
   );
 }

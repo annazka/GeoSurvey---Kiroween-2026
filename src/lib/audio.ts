@@ -41,6 +41,7 @@ class SoundEngine {
   private silenceResumeTimer: ReturnType<typeof setTimeout> | null = null;
   private currentMusicMode: MusicMode = 'off';
   private silencedForDread = false;
+  private preDreadVolume = 0;
   private musicStep = 0;
   private enabled = true;
 
@@ -98,12 +99,30 @@ class SoundEngine {
     this.droneOsc2.start();
   }
 
+  public async resumeAudio(): Promise<boolean> {
+    if (!this.enabled) return false;
+    this.init();
+    const ctx = this.ctx;
+    if (!ctx) return false;
+
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+
+    return this.enabled && ctx.state === 'running';
+  }
+
   public stopAmbience() {
     if (this.silenceResumeTimer) {
       clearTimeout(this.silenceResumeTimer);
       this.silenceResumeTimer = null;
     }
     this.silencedForDread = false;
+    this.preDreadVolume = 0;
     if (this.ctx && this.droneGain) {
       this.droneGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15);
     }
@@ -116,7 +135,8 @@ class SoundEngine {
     if (!this.ctx || !this.droneGain || !this.enabled) return;
     if (this.silenceResumeTimer) clearTimeout(this.silenceResumeTimer);
 
-    const prevVol = this.droneGain.gain.value;
+    const prevVol = this.silencedForDread ? this.preDreadVolume : this.droneGain.gain.value;
+    this.preDreadVolume = prevVol;
     this.silencedForDread = true;
     this.droneGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
 
@@ -125,8 +145,24 @@ class SoundEngine {
       if (this.ctx && this.droneGain && this.enabled && prevVol > 0.005) {
         this.droneGain.gain.setTargetAtTime(prevVol, this.ctx.currentTime, 0.5);
       }
+      this.preDreadVolume = 0;
       this.silenceResumeTimer = null;
     }, durationMs);
+  }
+
+  public cancelDreadSilence() {
+    if (this.silenceResumeTimer) {
+      clearTimeout(this.silenceResumeTimer);
+      this.silenceResumeTimer = null;
+    }
+    if (!this.silencedForDread) return;
+
+    this.silencedForDread = false;
+    const restoreVolume = this.preDreadVolume;
+    this.preDreadVolume = 0;
+    if (this.ctx && this.droneGain && this.enabled && restoreVolume > 0.005) {
+      this.droneGain.gain.setTargetAtTime(restoreVolume, this.ctx.currentTime, 0.35);
+    }
   }
 
   public setHauntAmbience(level: number, active: boolean) {
@@ -990,28 +1026,30 @@ class SoundEngine {
     src.start(startTime);
   }
 
-  public playScream(type: ScreamType) {
-    if (!this.ctx || !this.enabled) return;
-    const now = this.ctx.currentTime;
+  public async playScream(type: ScreamType) {
+    if (!(await this.resumeAudio())) return;
+    const ctx = this.ctx;
+    if (!ctx || !this.enabled) return;
+    const now = ctx.currentTime;
 
     // Hot brickwall master boost + hard limiter for MAXIMUM sudden scare loudness!
-    const limiter = this.ctx.createDynamicsCompressor();
+    const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -3;
     limiter.knee.value = 4;
     limiter.ratio.value = 20;
     limiter.attack.value = 0.001;
     limiter.release.value = 0.08;
-    limiter.connect(this.ctx.destination);
+    limiter.connect(ctx.destination);
 
-    const masterBoost = this.ctx.createGain();
+    const masterBoost = ctx.createGain();
     masterBoost.gain.value = type === 'finale_wrong' ? 2.15 : 1.75;
     masterBoost.connect(limiter);
 
-    const delay = this.ctx.createDelay();
+    const delay = ctx.createDelay();
     delay.delayTime.value = type === 'finale_wrong' ? 0.085 : 0.068;
-    const fb = this.ctx.createGain();
+    const fb = ctx.createGain();
     fb.gain.value = type === 'finale_wrong' ? 0.52 : 0.4;
-    const wet = this.ctx.createGain();
+    const wet = ctx.createGain();
     wet.gain.value = 0.55;
     delay.connect(fb);
     fb.connect(delay);
@@ -1020,10 +1058,10 @@ class SoundEngine {
 
     // INSTANT 0ms shock-transient crack (makes players physically jump!)
     const triggerShockSlam = (offset: number, startHz: number, vol: number, dur = 1.0) => {
-      if (!this.ctx) return;
+      if (!this.enabled || ctx.state !== 'running') return;
       const t = now + offset;
-      const sub = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
+      const sub = ctx.createOscillator();
+      const g = ctx.createGain();
       sub.type = 'sine';
       sub.frequency.setValueAtTime(startHz, t);
       sub.frequency.exponentialRampToValueAtTime(22, t + dur * 0.72);
@@ -1050,11 +1088,11 @@ class SoundEngine {
       vol: number,
       wave: OscillatorType = 'sawtooth'
     ) => {
-      if (!this.ctx) return;
-      const osc = this.ctx.createOscillator();
-      const lfo = this.ctx.createOscillator();
-      const lfoG = this.ctx.createGain();
-      const g = this.ctx.createGain();
+      if (!this.enabled || ctx.state !== 'running') return;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      const g = ctx.createGain();
 
       osc.type = wave;
       osc.frequency.setValueAtTime(startHz, startTime);

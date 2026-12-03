@@ -41,7 +41,7 @@ export type SafeSymbol = (typeof BLACKWOOD_SAFE_DIALS)[number]['symbol'];
 export const BLACKWOOD_DEED_ID = 'h-property-deed';
 export const BLACKWOOD_DEED_LOCATION = 'Salem, Massachusetts, USA';
 
-export type HotspotKind = 'clue' | 'scare' | 'flashlight-scare' | 'door' | 'spooky' | 'safe';
+export type HotspotKind = 'clue' | 'scare' | 'flashlight-scare' | 'door' | 'spooky' | 'safe' | 'tv';
 
 export interface RoomHotspot {
   id: string;
@@ -613,15 +613,12 @@ export const ROUNDS: GameRound[] = [
           },
           {
             id: 'h-tv',
-            label: 'Touch Dusty CRT Television',
+            label: 'Watch Dusty CRT Television',
             x: 23,
             y: 46,
             w: 20,
             h: 26,
-            kind: 'scare',
-            scareEntityImg: BLACKWOOD_PANELS.television,
-            scareScream: 'tv_banshee',
-            scareText: 'THE STATIC SCREAMED AT YOU',
+            kind: 'tv',
           },
           {
             id: 'h-clock',
@@ -633,7 +630,7 @@ export const ROUNDS: GameRound[] = [
             kind: 'spooky',
             spookyEffect: 'clock',
             spookyMessage:
-              'DING... DONG... The rusted pendulum swings violently — the hands are frozen at 3:07 AM. Every clock in this house stopped at the same second.',
+              'DING... DONG... The grandfather clock rings out by itself — the hands are frozen at 3:07 AM. Every clock in this house stopped at the same second.',
           },
           {
             id: 'h-rocking-chair',

@@ -158,7 +158,7 @@ const FRAGMENT_SHADER = `
       vec2 tvCenter = vec2(0.23, 0.46);
       float tvDist = length((uv - tvCenter) * vec2(aspect, 1.0));
       float tvFlicker = 0.65 + 0.35 * sin(u_time * 28.0) * cos(u_time * 13.0);
-      float tvSpill = exp(-tvDist * 3.4) * 0.32 * tvFlicker;
+      float tvSpill = exp(-tvDist * 2.5) * 0.5 * tvFlicker;
       lit += texCol * vec3(0.45, 0.68, 1.0) * tvSpill;
 
       // Static snow directly inside the CRT glass rectangle

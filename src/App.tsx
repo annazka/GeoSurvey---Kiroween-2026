@@ -277,10 +277,12 @@ export default function App() {
         <PointAndClickStage
           round={currentRound}
           brightFlashlight={focusOrFlashlightOn}
+          soundOn={soundOn}
           canTriggerBeamScare={canTriggerBeamScare}
           discoveredClues={discoveredClues}
           onDiscoverClue={handleDiscoverClue}
           onTriggerRoomJumpscare={handleTriggerRoomJumpscare}
+          onToggleSound={handleToggleSound}
           onRoomChange={setActiveRoomName}
           externalWhisper={sealWhisper}
         />
