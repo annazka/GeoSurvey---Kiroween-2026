@@ -62,6 +62,8 @@ const BATHTUB_GHOST: BeamScareTarget = {
 
 type BathtubStage = 'hidden' | 'rising' | 'sinking';
 
+const ROOM_DOLLY_MS = 350;
+
 function pickRandomGhost(images: readonly string[]): string {
   return images[Math.floor(Math.random() * images.length)];
 }
@@ -142,7 +144,10 @@ export function PointAndClickStage({
 
   // 3D Doorway Dolly Transition State
   const [dollyOrigin, setDollyOrigin] = useState({ x: 50, y: 50 });
-  const [transitionState, setTransitionState] = useState<'idle' | 'entering' | 'emerging'>('idle');
+  const [transitionState, setTransitionState] = useState<'idle' | 'entering' | 'loading' | 'emerging'>('idle');
+  const [renderedRoomImage, setRenderedRoomImage] = useState<string | null>(null);
+  const roomTransitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRoomArrivalRef = useRef<(() => void) | null>(null);
 
   // Silent Stalker & Peripheral Apparition
   const [stalkerActive, setStalkerActive] = useState(false);
@@ -231,6 +236,29 @@ export function PointAndClickStage({
       onRoomChange(currentRoom.name);
     }
   }, [currentRoom, onRoomChange]);
+
+  useEffect(() => {
+    return () => {
+      if (roomTransitionTimerRef.current !== null) clearTimeout(roomTransitionTimerRef.current);
+      roomTransitionTimerRef.current = null;
+      pendingRoomArrivalRef.current = null;
+    };
+  }, [round.id]);
+
+  useEffect(() => {
+    if (transitionState !== 'loading' || renderedRoomImage !== currentRoom?.image) return;
+
+    const onArrival = pendingRoomArrivalRef.current;
+    pendingRoomArrivalRef.current = null;
+    setTransitionState('emerging');
+    onArrival?.();
+  }, [currentRoom?.image, renderedRoomImage, transitionState]);
+
+  useEffect(() => {
+    if (transitionState !== 'emerging') return;
+    const timer = setTimeout(() => setTransitionState('idle'), ROOM_DOLLY_MS);
+    return () => clearTimeout(timer);
+  }, [transitionState]);
 
   const showTemporaryMessage = useCallback((msg: string, ms = 4800) => {
     setEventMessage(msg);
@@ -495,22 +523,8 @@ export function PointAndClickStage({
         discoveredClues.length >= 3 &&
         Math.random() < 0.55;
 
-      const delay = enteringHouse ? 460 : 320;
-
-      setTimeout(() => {
-        setCurrentRoomId(targetId);
-        let nextVisitCount = 1;
-        setRoomVisits((prev) => {
-          nextVisitCount = (prev[targetId] || 0) + 1;
-          return { ...prev, [targetId]: nextVisitCount };
-        });
-
-        if (enteringHouse) {
-          setHasEnteredHouse(true);
-        }
-        setTransitionState('emerging');
-        setTimeout(() => setTransitionState('idle'), 340);
-
+      const nextVisitCount = (roomVisits[targetId] || 0) + 1;
+      pendingRoomArrivalRef.current = () => {
         if (enteringHouse) {
           setTimeout(() => {
             soundEngine.playDoorSlam();
@@ -562,10 +576,19 @@ export function PointAndClickStage({
             });
           }
         }
-      }, delay);
+      };
+
+      roomTransitionTimerRef.current = setTimeout(() => {
+        roomTransitionTimerRef.current = null;
+        setCurrentRoomId(targetId);
+        setRoomVisits((previous) => ({ ...previous, [targetId]: nextVisitCount }));
+        if (enteringHouse) setHasEnteredHouse(true);
+        setTransitionState('loading');
+      }, enteringHouse ? 460 : ROOM_DOLLY_MS);
     },
     [
       currentRoomId,
+      roomVisits,
       transitionState,
       isHouse,
       ghostImages,
@@ -811,16 +834,14 @@ export function PointAndClickStage({
   };
 
   // 3D Doorway Dolly transform
+  const doorClosed = transitionState === 'entering' || transitionState === 'loading';
   const dollyStyle: React.CSSProperties = {
     transformOrigin: `${dollyOrigin.x}% ${dollyOrigin.y}%`,
-    transform:
-      transitionState === 'entering'
-        ? 'scale(1.24)'
-        : transitionState === 'emerging'
-          ? 'scale(1.04)'
-          : 'scale(1)',
-    opacity: transitionState === 'entering' ? 0 : 1,
-    filter: transitionState === 'entering' ? 'blur(4px) brightness(0.2)' : 'none',
+    transform: doorClosed ? 'scale(1.24)' : transitionState === 'emerging' ? 'scale(1.04)' : 'scale(1)',
+    opacity: doorClosed ? 0 : 1,
+    filter: doorClosed ? 'blur(4px) brightness(0.2)' : 'none',
+    visibility: transitionState === 'loading' ? 'hidden' : 'visible',
+    transitionDuration: `${ROOM_DOLLY_MS}ms`,
   };
 
   const tubLight = beamLightAt(79, 46);
@@ -840,7 +861,7 @@ export function PointAndClickStage({
       {/* 3D DEPTH-DISPLACED, NORMAL-LIT ROOM VIEWPORT WITH DOORWAY DOLLY */}
       <div
         style={dollyStyle}
-        className={`relative w-full h-full transition-all duration-350 ease-out ${
+        className={`relative w-full h-full transition-[opacity,transform,filter] ease-out ${
           roomFlickering ? 'room-flicker' : ''
         } ${roomShuddering ? 'thunder-shudder' : ''}`}
       >
@@ -848,6 +869,7 @@ export function PointAndClickStage({
         <DepthRoomRenderer
           imageSrc={currentRoom.image}
           alt={currentRoom.name}
+          onImageReady={setRenderedRoomImage}
           profile={roomProfile}
           normPointer={normPointer}
           brightFlashlight={brightFlashlight}

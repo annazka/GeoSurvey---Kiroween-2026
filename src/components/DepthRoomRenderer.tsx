@@ -13,6 +13,7 @@ export type RoomFxProfile =
 interface DepthRoomRendererProps {
   imageSrc: string;
   alt: string;
+  onImageReady: (imageSrc: string) => void;
   profile: RoomFxProfile;
   /** Normalized cursor position in viewport [0..1] */
   normPointer: { x: number; y: number };
@@ -252,9 +253,24 @@ function profileToInt(p: RoomFxProfile): number {
   }
 }
 
+function uploadBlackTexture(gl: WebGLRenderingContext) {
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    1,
+    1,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array([0, 0, 0, 255])
+  );
+}
+
 export function DepthRoomRenderer({
   imageSrc,
   alt,
+  onImageReady,
   profile,
   normPointer,
   brightFlashlight,
@@ -292,6 +308,7 @@ export function DepthRoomRenderer({
   // Track smoothed parallax camera position
   const smoothParallaxRef = useRef({ x: 0, y: 0 });
   const textureRef = useRef<WebGLTexture | null>(null);
+  const pendingFrameRef = useRef<string | null>(null);
   const imgSizeRef = useRef({ w: 1920, h: 1080 });
   const glRef = useRef<WebGLRenderingContext | null>(null);
 
@@ -362,17 +379,7 @@ export function DepthRoomRenderer({
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     // 1x1 black placeholder while image decodes
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      1,
-      1,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array([0, 0, 0, 255])
-    );
+    uploadBlackTexture(gl);
     textureRef.current = tex;
 
     const uLoc = {
@@ -407,6 +414,8 @@ export function DepthRoomRenderer({
 
     resize();
     window.addEventListener('resize', resize);
+    const handleContextLost = () => setWebglFailed(true);
+    canvas.addEventListener('webglcontextlost', handleContextLost);
 
     const render = () => {
       rafId = requestAnimationFrame(render);
@@ -433,6 +442,11 @@ export function DepthRoomRenderer({
       gl.uniform1i(uLoc.profile, profileToInt(s.profile));
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (pendingFrameRef.current !== null) {
+        const drawnImage = pendingFrameRef.current;
+        pendingFrameRef.current = null;
+        onImageReady(drawnImage);
+      }
     };
 
     rafId = requestAnimationFrame(render);
@@ -440,6 +454,7 @@ export function DepthRoomRenderer({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
       gl.deleteTexture(tex);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
@@ -447,29 +462,39 @@ export function DepthRoomRenderer({
       gl.deleteShader(fs);
       glRef.current = null;
       textureRef.current = null;
+      pendingFrameRef.current = null;
     };
-  }, []);
+  }, [onImageReady, webglFailed]);
 
   // Upload new room photograph cleanly to WebGL texture whenever imageSrc changes
   useEffect(() => {
     if (webglFailed) return;
-    let cancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.referrerPolicy = 'no-referrer';
-    img.onload = () => {
-      if (cancelled || !glRef.current || !textureRef.current) return;
+    const uploadImage = () => {
       const gl = glRef.current;
+      const texture = textureRef.current;
+      if (!gl || !texture) return;
+
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (img.naturalWidth > 0) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      } else {
+        uploadBlackTexture(gl);
+      }
       imgSizeRef.current = {
         w: img.naturalWidth || 1920,
         h: img.naturalHeight || 1080,
       };
-      gl.bindTexture(gl.TEXTURE_2D, textureRef.current);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      pendingFrameRef.current = imageSrc;
     };
+    img.onload = uploadImage;
+    img.onerror = uploadImage;
     img.src = imageSrc;
     return () => {
-      cancelled = true;
+      img.onload = null;
+      img.onerror = null;
     };
   }, [imageSrc, webglFailed]);
 
@@ -480,8 +505,11 @@ export function DepthRoomRenderer({
     return (
       <div className="w-full h-full overflow-hidden bg-black" style={{ perspective: '1100px' }}>
         <img
+          key={imageSrc}
           src={imageSrc}
           alt={alt}
+          onLoad={() => onImageReady(imageSrc)}
+          onError={() => onImageReady(imageSrc)}
           draggable={false}
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover block pointer-events-none transition-transform duration-150"
