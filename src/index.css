@@ -110,16 +110,6 @@
   animation: strobeFlash 0.42s linear infinite;
 }
 
-@keyframes subtleGlitch {
-  0%, 88%, 100% { transform: translate(0, 0); filter: none; }
-  90% { transform: translate(-3px, 1px); filter: contrast(1.35) saturate(1.3); }
-  93% { transform: translate(3px, -1px); filter: hue-rotate(15deg); }
-  96% { transform: translate(-1px, 0); filter: none; }
-}
-.glitch-active {
-  animation: subtleGlitch 3.8s infinite;
-}
-
 @keyframes roomLightFlicker {
   0%, 100% { opacity: 1; }
   12% { opacity: 0.15; }
@@ -329,7 +319,6 @@
   /* Atmospheric / decorative — safe to stop */
   .animate-sunny-float,
   .pin-pulse,
-  .glitch-active,
   .ghost-drift,
   .clock-pendulum,
   .clock-pendulum-toll,
@@ -472,4 +461,165 @@
     rgba(0, 0, 0, 0.18) 5px
   );
   pointer-events: none;
+}
+
+/* Blackwood House lockbox */
+.safe-room-marker {
+  display: grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  place-items: center;
+  margin: auto;
+  border: 1px solid #b6a779;
+  border-radius: 50%;
+  background: #171a16d9;
+  color: #f3deb1;
+  box-shadow: 0 2px 10px #000a;
+  opacity: 0;
+  pointer-events: none;
+}
+
+button:is(:hover, :focus-visible) > .safe-room-marker {
+  opacity: 1;
+}
+
+@media (hover: none), (max-aspect-ratio: 1/1) {
+  .safe-room-marker { opacity: 1; }
+}
+
+.safe-inspector {
+  width: min(32rem, calc(100% - 1rem));
+  max-height: 94dvh;
+  margin: auto;
+  padding: clamp(.75rem, 4vw, 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #989071;
+  border-radius: 1rem;
+  background: #1c1b18;
+  color: #faf4e2;
+  box-shadow: 0 24px 84px #000c;
+}
+
+.safe-inspector::backdrop {
+  background: #080808df;
+  backdrop-filter: blur(4px);
+}
+
+.safe-case {
+  position: relative;
+  isolation: isolate;
+  padding: .45rem;
+  border: 1px solid #78796a;
+  border-radius: .8rem;
+  background: linear-gradient(155deg, #4a4d45, #232520 55%, #4c4d42);
+  box-shadow: 0 8px 20px #0006, inset 0 1px 0 #999b90;
+  perspective: 850px;
+}
+
+.safe-face {
+  position: relative;
+  padding: .8rem .35rem;
+  border: 1px solid #777569;
+  border-radius: .45rem;
+  background: repeating-linear-gradient(0deg, #fff0 0 3px, #0001 3px 4px),
+    linear-gradient(150deg, #515047, #31332f 35%, #242722);
+  box-shadow: inset 0 0 0 3px #242621, inset 0 4px 6px #a7a79844;
+  transform-origin: left center;
+  transition: transform 480ms cubic-bezier(.24,.78,.33,1), opacity 280ms 180ms;
+}
+
+.safe-case[data-open="true"] .safe-face {
+  transform: translateX(-2%) rotateY(-96deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.safe-chamber {
+  position: absolute;
+  inset: .45rem;
+  display: grid;
+  place-items: center;
+  border-radius: .4rem;
+  background: radial-gradient(ellipse at 56% 58%, #4a3e29, #171611 70%, #0d0c09);
+  box-shadow: inset 0 0 1rem #000;
+}
+
+.safe-bolt {
+  position: absolute;
+  right: -.35rem;
+  top: 50%;
+  width: .55rem;
+  height: 1.2rem;
+  border-radius: .15rem;
+  background: linear-gradient(#a39d8f, #58594d 70%, #a9a394);
+  transition: transform 180ms;
+  translate: 0 -50%;
+}
+
+.safe-case[data-open="true"] .safe-bolt {
+  transform: translateX(-.6rem);
+}
+
+.safe-bolt-blocked {
+  animation: safe-bolt-check 220ms ease-out;
+}
+
+.safe-wheel-button {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid #77746a;
+  border-radius: .4rem;
+  background: linear-gradient(#494a40,#272921);
+  color: #f7ebc9;
+  cursor: pointer;
+}
+
+.safe-wheel-button:hover {
+  background: #545445;
+}
+
+.safe-wheel {
+  display: grid;
+  width: min(100%, 3.6rem);
+  min-width: 2.55rem;
+  height: 2.75rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #93846d;
+  border-radius: .2rem;
+  background: linear-gradient(#120f0a, #363229 24%, #22201a 70%, #110e09);
+  color: #fff2cd;
+  font: 700 1.6rem 'JetBrains Mono', monospace;
+  box-shadow: inset 0 0 7px #000;
+}
+
+.safe-wheel:focus-visible {
+  outline: 2px solid #f1d18e;
+  outline-offset: 1px;
+}
+
+.safe-digit {
+  animation: safe-wheel-turn 150ms cubic-bezier(.2,.86,.28,1);
+}
+
+.safe-digit-reverse {
+  --safe-digit-origin: -75%;
+}
+
+@keyframes safe-wheel-turn {
+  from { transform: translateY(var(--safe-digit-origin, 75%)); opacity: .35; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes safe-bolt-check {
+  35% { transform: translateX(-.28rem); }
+  65% { transform: translateX(.08rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safe-face, .safe-bolt { transition: none; }
+  .safe-digit, .safe-bolt { animation: none; }
 }

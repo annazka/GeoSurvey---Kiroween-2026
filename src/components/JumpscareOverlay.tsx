@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ALL_GHOSTS } from '../data/gameData';
+import { BLACKWOOD_SCARE_IMAGES } from '../data/gameData';
 import { soundEngine, type ScreamType } from '../lib/audio';
 
 export interface RoomJumpscarePayload {
@@ -15,10 +15,11 @@ export interface FinaleJumpscarePayload {
 
 interface RoomJumpscareProps {
   scare: RoomJumpscarePayload | null;
+  images: readonly string[];
   onComplete: () => void;
 }
 
-export function RoomJumpscareOverlay({ scare, onComplete }: RoomJumpscareProps) {
+export function RoomJumpscareOverlay({ scare, images, onComplete }: RoomJumpscareProps) {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -44,9 +45,11 @@ export function RoomJumpscareOverlay({ scare, onComplete }: RoomJumpscareProps) 
 
   if (!scare) return null;
 
-  const altGhosts = ALL_GHOSTS.filter((g) => g !== scare.entityImg);
-  const currentImg =
-    tick % 3 === 2 ? altGhosts[tick % altGhosts.length] || scare.entityImg : scare.entityImg;
+  const primary = images.includes(scare.entityImg) ? scare.entityImg : images[0];
+  const alternates = images.filter((image) => image !== primary);
+  const currentImg = tick % 3 === 2 && alternates.length
+    ? alternates[Math.floor(tick / 3) % alternates.length]
+    : primary;
 
   return (
     <div
@@ -149,7 +152,8 @@ export function FinaleJumpscareOverlay({ payload, onComplete }: FinaleJumpscareP
   if (!payload) return null;
 
   const isWrong = payload.outcome === 'wrong';
-  const currentGhost = ALL_GHOSTS[frameTick % ALL_GHOSTS.length];
+  const firstFrame = isWrong ? 4 : 0;
+  const currentGhost = BLACKWOOD_SCARE_IMAGES[(firstFrame + frameTick) % BLACKWOOD_SCARE_IMAGES.length];
   const flashInvert = frameTick === 0 || (isWrong && frameTick % 3 === 1);
 
   return (
@@ -185,7 +189,7 @@ export function FinaleJumpscareOverlay({ payload, onComplete }: FinaleJumpscareP
         </div>
       )}
 
-      {/* Instant Fullscreen Terror Lunge cycling all 6 ghosts */}
+      {/* Cycle the Blackwood panels during the lunge */}
       {stage === 'lunge' && (
         <>
           <img

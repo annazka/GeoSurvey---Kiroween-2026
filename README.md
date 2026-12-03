@@ -8,23 +8,21 @@ Start with a cheerful geography quiz and descend into full-blown haunted house h
 
 ## Running the game
 
-**Requirements:** Node.js 18+
+Use [Node.js 24 LTS](https://nodejs.org/en/download) with npm and Git. Tested on Windows with Node.js 24.18.0 and npm 11.16.0. The game runs without an `.env` file, API key, or login.
 
-```bash
-# Install dependencies
-npm install --legacy-peer-deps --ignore-scripts
-
-# Development server
-npm run dev
-# → Open http://localhost:3000
-
-# Production build
+```sh
+git clone --branch geosurvey-final --single-branch https://github.com/annazka/GeoSurvey-Kiroween-2026.git
+cd GeoSurvey-Kiroween-2026
+npm ci --legacy-peer-deps --ignore-scripts
 npm run build
 npm run preview
-# → Served at http://localhost:3000
 ```
 
-No `.env` file or API key is required. All images and audio are local files or synthesized with the Web Audio API at runtime.
+Open the local URL Vite prints, usually `http://localhost:3000`, and select **Start World Tour**.
+
+Use the install command above with the committed `package-lock.json`. The `--legacy-peer-deps` flag lets npm install the locked dependency tree despite the current Vite and esbuild peer dependency conflict. For development, run `npm run dev` after installing.
+
+For a hosted build, use the same install command, run `npm run build`, and publish the `dist/` folder.
 
 ---
 

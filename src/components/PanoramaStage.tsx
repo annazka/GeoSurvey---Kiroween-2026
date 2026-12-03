@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
-import type { GameRound } from '../data/gameData';
-import { soundEngine } from '../lib/audio';
+import type { GameRound, SafeSymbol } from '../data/gameData';
+import { soundEngine, type ScreamType } from '../lib/audio';
+import { useBeamScare } from '../lib/useBeamScare';
 
 export interface DiscoveredClueItem {
   id: string;
   title: string;
   text: string;
+  safeSymbol?: SafeSymbol;
+  room?: string;
+  hint?: string;
 }
 
 interface PanoramaStageProps {
   round: GameRound;
   focusMode: boolean;
+  canTriggerBeamScare: boolean;
+  onTriggerRoomJumpscare: (image: string, caption: string, screamType: ScreamType) => void;
   discoveredClues: DiscoveredClueItem[];
   onDiscoverClue: (clue: DiscoveredClueItem) => void;
   onHeadingChange: (headingDeg: number) => void;
@@ -20,6 +26,8 @@ interface PanoramaStageProps {
 export function PanoramaStage({
   round,
   focusMode,
+  canTriggerBeamScare,
+  onTriggerRoomJumpscare,
   discoveredClues,
   onDiscoverClue,
   onHeadingChange,
@@ -31,11 +39,12 @@ export function PanoramaStage({
   const [zoom, setZoom] = useState(1.08);
   const [pointer, setPointer] = useState({ x: -500, y: -500 });
   const [activeClueIds, setActiveClueIds] = useState<Set<string>>(new Set());
-  const [entityAlert, setEntityAlert] = useState(false);
+  const [focusedEntityId, setFocusedEntityId] = useState<string>();
+  const [triggeredEntityIds, setTriggeredEntityIds] = useState<Set<string>>(new Set());
+  const entityImages = useRef(new Map<string, HTMLImageElement>());
 
   const draggingRef = useRef(false);
   const dragStartRef = useRef({ mx: 0, my: 0, bx: 0, by: 0 });
-  const entitySoundCooldownRef = useRef(0);
   const discoveredIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -46,7 +55,8 @@ export function PanoramaStage({
     setPan({ x: 0, y: 0 });
     setZoom(1.08);
     setActiveClueIds(new Set());
-    setEntityAlert(false);
+    setFocusedEntityId(undefined);
+    setTriggeredEntityIds(new Set());
     onHeadingChange(0);
   }, [round.id, onHeadingChange]);
 
@@ -75,7 +85,7 @@ export function PanoramaStage({
   useEffect(() => {
     if (!focusMode || !panLayerRef.current) {
       setActiveClueIds(new Set());
-      setEntityAlert(false);
+      setFocusedEntityId(undefined);
       return;
     }
 
@@ -107,21 +117,34 @@ export function PanoramaStage({
 
     setActiveClueIds(newlyVisible);
 
-    let nearEntity = false;
-    (round.entities || []).forEach((ent) => {
-      const ex = rect.left + ((ent.leftPct + ent.widthPct / 2) / 100) * rect.width;
-      const ey = rect.top + ((ent.topPct + 10) / 100) * rect.height;
-      if (Math.hypot(ex - pointer.x, ey - pointer.y) <= 165) {
-        nearEntity = true;
+    let closestId: string | undefined;
+    let closestDistance = 105;
+    if (canTriggerBeamScare && pointer.x >= 0 && pointer.y >= 0) {
+      for (const entity of round.entities || []) {
+        if (triggeredEntityIds.has(entity.id)) continue;
+        const image = entityImages.current.get(entity.id)?.getBoundingClientRect();
+        if (!image?.width || !image.height) continue;
+        const distance = Math.hypot(
+          image.left + image.width / 2 - pointer.x,
+          image.top + image.height / 2 - pointer.y
+        );
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestId = entity.id;
+        }
       }
-    });
-    setEntityAlert(nearEntity);
-
-    if (nearEntity && Date.now() - entitySoundCooldownRef.current > 4500) {
-      entitySoundCooldownRef.current = Date.now();
-      soundEngine.playStaticBurst(0.32, 0.14);
     }
-  }, [focusMode, pointer, pan, zoom, round, onDiscoverClue]);
+    setFocusedEntityId(closestId);
+  }, [focusMode, pointer, pan, zoom, round, onDiscoverClue, canTriggerBeamScare, triggeredEntityIds]);
+
+  useBeamScare(focusMode && canTriggerBeamScare ? focusedEntityId : undefined, (id) => {
+    const entity = round.entities?.find((item) => item.id === id);
+    if (!entity || focusedEntityId !== id || !focusMode || !canTriggerBeamScare || triggeredEntityIds.has(id)) return;
+    setTriggeredEntityIds((previous) => new Set(previous).add(id));
+    setFocusedEntityId(undefined);
+    soundEngine.init();
+    onTriggerRoomJumpscare(entity.image, entity.scareText, 'corridor_screech');
+  });
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -138,8 +161,11 @@ export function PanoramaStage({
     updatePan(dragStartRef.current.bx + dx, dragStartRef.current.by + dy);
   };
 
-  const handlePointerUp = () => {
+  const clearPointer = () => setPointer({ x: -500, y: -500 });
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = false;
+    if (event.pointerType === 'touch' || event.type === 'pointercancel') clearPointer();
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -171,6 +197,7 @@ export function PanoramaStage({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onPointerLeave={clearPointer}
       onWheel={handleWheel}
       className={`relative w-full h-full overflow-hidden bg-slate-950 flex items-center justify-center select-none touch-none ${
         focusMode ? 'cursor-none' : 'cursor-grab active:cursor-grabbing'
@@ -179,9 +206,7 @@ export function PanoramaStage({
       {/* Panning Panorama Layer */}
       <div
         ref={panLayerRef}
-        className={`relative w-[145%] h-[118%] shrink-0 will-change-transform ${
-          isCreepy && entityAlert ? 'glitch-active' : ''
-        }`}
+        className="relative w-[145%] h-[118%] shrink-0 will-change-transform"
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
         }}
@@ -195,9 +220,17 @@ export function PanoramaStage({
         />
 
         {/* Creepy embedded shadow entity (Map 3 Pripyat) */}
-        {(round.entities || []).map((ent) => (
+        {(round.entities || []).filter((ent) => !triggeredEntityIds.has(ent.id)).map((ent) => (
           <img
             key={ent.id}
+            ref={(image) => {
+              if (image) entityImages.current.set(ent.id, image);
+              else entityImages.current.delete(ent.id);
+            }}
+            onLoad={() => {
+              // Re-evaluate focus geometry if an apparition image finished loading under a stationary lens.
+              setPointer((position) => ({ ...position }));
+            }}
             src={ent.image}
             alt=""
             draggable={false}
@@ -206,7 +239,7 @@ export function PanoramaStage({
               top: `${ent.topPct}%`,
               left: `${ent.leftPct}%`,
               width: `${ent.widthPct}%`,
-              opacity: focusMode && entityAlert ? ent.focusOpacity : ent.baseOpacity,
+              opacity: focusMode && focusedEntityId === ent.id ? ent.focusOpacity : ent.baseOpacity,
             }}
           />
         ))}
@@ -268,8 +301,7 @@ export function PanoramaStage({
       {isCreepy && (
         <>
           <div className="horror-scanlines absolute inset-0 z-10 opacity-40" />
-          {/* Deep breathing vignette */}
-          <div className="dread-vignette absolute inset-0 z-10" />
+          <div className="dread-vignette absolute inset-0 z-10" style={{ animation: 'none', opacity: 0.65 }} />
           <div
             className="absolute inset-0 z-10 pointer-events-none"
             style={{
@@ -288,7 +320,7 @@ export function PanoramaStage({
       )}
 
       {/* Creepy Whisper when staring at Map 3 doorway figure */}
-      {isCreepy && entityAlert && (
+      {isCreepy && focusedEntityId && (
         <div className="fixed top-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg bg-zinc-950/35 border border-rose-200/30 text-rose-50 text-xs font-semibold shadow-[0_0_28px_rgba(225,29,72,0.18)] backdrop-blur-2xl backdrop-saturate-150 pointer-events-none max-w-sm text-center">
           <span className="font-mono-data tracking-wider">It hasn't moved in four minutes.</span>
           <br />
@@ -300,6 +332,7 @@ export function PanoramaStage({
       <div
         title="Drag to pan · Press F for Focus Lens"
         className="fixed bottom-4 left-4 z-30 flex w-fit items-center"
+        onPointerEnter={clearPointer}
         onPointerDown={(e) => e.stopPropagation()}
         onPointerMove={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}

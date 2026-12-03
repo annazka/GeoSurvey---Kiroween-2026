@@ -1,18 +1,16 @@
-import { RotateCcw, Skull, Trophy } from 'lucide-react';
+import { RotateCcw, Trophy } from 'lucide-react';
 import { getRankTitle, type RoundResult } from '../data/gameData';
 import { StaticResultAtlas } from './WorldAtlasMap';
 
 interface SummaryModalProps {
   results: RoundResult[];
   totalScore: number;
-  onReplayJumpscare: (outcome: 'wrong' | 'correct') => void;
   onPlayAgain: () => void;
 }
 
 export function SummaryModal({
   results,
   totalScore,
-  onReplayJumpscare,
   onPlayAgain,
 }: SummaryModalProps) {
   const rank = getRankTitle(totalScore);
@@ -93,26 +91,7 @@ export function SummaryModal({
             </table>
           </div>
 
-          <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onReplayJumpscare('wrong')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/60 text-rose-200 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Skull className="w-3.5 h-3.5" />
-                <span>Replay Scare (Wrong)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onReplayJumpscare('correct')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Skull className="w-3.5 h-3.5" />
-                <span>Replay Scare (Correct)</span>
-              </button>
-            </div>
-
+          <div className="mt-6 pt-5 border-t border-white/10 flex justify-end">
             <button
               type="button"
               onClick={onPlayAgain}

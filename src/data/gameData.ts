@@ -9,8 +9,7 @@ export type ArtifactType =
   | 'family_photo'
   | 'newspaper'
   | 'calendar'
-  | 'key_note'
-  | 'diary_deed';
+  | 'property_deed';
 
 export interface PanoramaClue {
   id: string;
@@ -28,9 +27,21 @@ export interface PanoramaEntity {
   widthPct: number;
   baseOpacity: number;
   focusOpacity: number;
+  scareText: string;
 }
 
-export type HotspotKind = 'clue' | 'scare' | 'door' | 'spooky';
+export const BLACKWOOD_SAFE_DIALS = [
+  { symbol: 'moon', digit: 9 },
+  { symbol: 'key', digit: 4 },
+  { symbol: 'eye', digit: 3 },
+  { symbol: 'clock', digit: 1 },
+] as const;
+
+export type SafeSymbol = (typeof BLACKWOOD_SAFE_DIALS)[number]['symbol'];
+export const BLACKWOOD_DEED_ID = 'h-property-deed';
+export const BLACKWOOD_DEED_LOCATION = 'Salem, Massachusetts, USA';
+
+export type HotspotKind = 'clue' | 'scare' | 'flashlight-scare' | 'door' | 'spooky' | 'safe';
 
 export interface RoomHotspot {
   id: string;
@@ -46,10 +57,10 @@ export interface RoomHotspot {
   clueTitle?: string;
   clueText?: string;
   clueSubtext?: string;
-  grantsKey?: string;
+  safeSymbol?: SafeSymbol;
   targetRoomId?: string;
   entersHouse?: boolean;
-  requiresKey?: string;
+  requiresBedroomKey?: boolean;
   lockedMessage?: string;
   scareText?: string;
   scareEntityImg?: string;
@@ -112,16 +123,32 @@ export interface RoundResult {
 }
 
 // 6 Unique Terrifying Ghosts + Drowned Bathtub Head + 1974 Family Portrait!
-export const ENTITY_IMG_1 = '/assets/extracted/entity_1.jpg';
-export const ENTITY_IMG_2 = '/assets/extracted/entity_2.jpg';
-export const GHOST_HOLLOW_NUN = '/assets/images/ghost_hollow_nun_1796205090015.jpg';
-export const GHOST_MIRROR_BRIDE = '/assets/images/ghost_mirror_bride_1796205091394.jpg';
-export const GHOST_CLOSET_STALKER = '/assets/images/ghost_closet_stalker_1796205092888.jpg';
-export const GHOST_TV_STATIC = '/assets/images/ghost_tv_static_1796205095091.jpg';
-export const DROWNED_BATHTUB_HEAD = '/assets/images/drowned_head_bathtub_1796207807759.jpg';
-export const FAMILY_PHOTO_NORMAL = '/assets/images/family_photo_normal_1796207809279.jpg';
+const ENTITY_IMG_1 = '/assets/images/shared/ghosts/entity-1.jpg';
+const ENTITY_IMG_2 = '/assets/images/shared/ghosts/entity-2.jpg';
+const GHOST_HOLLOW_NUN = '/assets/images/shared/ghosts/hollow-nun.jpg';
+const GHOST_MIRROR_BRIDE = '/assets/images/shared/ghosts/mirror-bride.jpg';
+const GHOST_CLOSET_STALKER = '/assets/images/shared/ghosts/closet-stalker.jpg';
+const GHOST_TV_STATIC = '/assets/images/shared/ghosts/tv-static.jpg';
+export const FAMILY_PHOTO_NORMAL = '/assets/images/map-5-blackwood/evidence/family-photo.jpg';
+export const FAMILY_PHOTO_CORRUPTED = '/assets/images/map-5-blackwood/evidence/family-photo-corrupted.jpg';
 
-export const ALL_GHOSTS: string[] = [
+export const HALLSTATT_IMAGE = '/assets/images/map-1-hallstatt/lakeside.jpg';
+
+export const BLACKWOOD_PANELS = {
+  hallway: '/assets/images/map-5-blackwood/panels/panel_01.png',
+  mirror: '/assets/images/map-5-blackwood/panels/panel_02.png',
+  dining: '/assets/images/map-5-blackwood/panels/panel_03.png',
+  wail: '/assets/images/map-5-blackwood/panels/panel_04.png',
+  stalker: '/assets/images/map-5-blackwood/panels/panel_05.png',
+  doll: '/assets/images/map-5-blackwood/panels/panel_06.png',
+  window: '/assets/images/map-5-blackwood/panels/panel_07.png',
+  television: '/assets/images/map-5-blackwood/panels/panel_08.png',
+  bathtub: '/assets/images/map-5-blackwood/panels/panel_09.png',
+};
+
+export const BLACKWOOD_SCARE_IMAGES = Object.values(BLACKWOOD_PANELS);
+
+export const ASYLUM_SCARE_IMAGES = [
   GHOST_HOLLOW_NUN,
   GHOST_MIRROR_BRIDE,
   GHOST_CLOSET_STALKER,
@@ -130,15 +157,15 @@ export const ALL_GHOSTS: string[] = [
   ENTITY_IMG_2,
 ];
 
-const MAP3_PRIPYAT_IMG = '/assets/images/map3_pripyat_creepy_1796207806843.jpg';
-const MAP4_CORRIDOR_IMG = '/assets/images/map4_asylum_corridor_1796207805528.jpg';
-const MAP4_WARD_IMG = '/assets/images/map4_ward_room_1796201685086.jpg';
-const HOUSE_EXTERIOR_IMG = '/assets/images/house_exterior_1796203596044.jpg';
-const HOUSE_FOYER_IMG = '/assets/images/house_foyer_1796201685179.jpg';
-const HOUSE_LIVING_IMG = '/assets/images/house_living_room_1796201685846.jpg';
-const HOUSE_DINING_IMG = '/assets/images/house_dining_room_1796201687101.jpg';
-const HOUSE_BATHROOM_IMG = '/assets/images/house_bathroom_1796201689163.jpg';
-const HOUSE_BEDROOM_IMG = '/assets/images/house_bedroom_1796201688427.jpg';
+const MAP3_PRIPYAT_IMG = '/assets/images/map-3-pripyat/apartment-block.jpg';
+const MAP4_CORRIDOR_IMG = '/assets/images/map-4-poveglia/corridor.jpg';
+const MAP4_WARD_IMG = '/assets/images/map-4-poveglia/isolation-ward.jpg';
+const HOUSE_EXTERIOR_IMG = '/assets/images/map-5-blackwood/rooms/exterior.jpg';
+const HOUSE_FOYER_IMG = '/assets/images/map-5-blackwood/rooms/foyer.jpg';
+const HOUSE_LIVING_IMG = '/assets/images/map-5-blackwood/rooms/living-room.jpg';
+const HOUSE_DINING_IMG = '/assets/images/map-5-blackwood/rooms/dining-room.jpg';
+const HOUSE_BATHROOM_IMG = '/assets/images/map-5-blackwood/rooms/bathroom.jpg';
+const HOUSE_BEDROOM_IMG = '/assets/images/map-5-blackwood/rooms/bedroom.jpg';
 
 export const ROUNDS: GameRound[] = [
   // ═══════════════════════════════════════════════════════════════
@@ -153,7 +180,7 @@ export const ROUNDS: GameRound[] = [
     mode: 'panorama',
     hauntLevel: 0,
     modeBadge: 'Street Panorama',
-    image: '/assets/extracted/round1_hallstatt.jpg',
+    image: HALLSTATT_IMAGE,
     totalClues: 3,
     introHint: 'Drag to look around. Press F for Focus Lens — uncover 3 geographic clues hidden in the scene.',
     scatteredClues: [
@@ -178,7 +205,7 @@ export const ROUNDS: GameRound[] = [
     mode: 'panorama',
     hauntLevel: 0,
     modeBadge: 'Street Panorama',
-    image: '/assets/extracted/round2_kyoto.jpg',
+    image: '/assets/images/map-2-kyoto/gion.jpg',
     totalClues: 3,
     introHint: 'A lantern-lit evening stroll. Press F and sweep every shadow — 3 clues wait in the warm light.',
     scatteredClues: [
@@ -220,6 +247,7 @@ export const ROUNDS: GameRound[] = [
         widthPct: 9.2,
         baseOpacity: 0.14,
         focusOpacity: 0.88,
+        scareText: "IT WAS WAITING IN THE DOORWAY",
       },
       {
         id: 'r3-ent2',
@@ -229,6 +257,7 @@ export const ROUNDS: GameRound[] = [
         widthPct: 7.4,
         baseOpacity: 0.08,
         focusOpacity: 0.72,
+        scareText: "IT WAS WAITING BY THE SLIDE",
       },
     ],
     dossier:
@@ -392,10 +421,9 @@ export const ROUNDS: GameRound[] = [
   // MAP 5: Blackwood House — The Halloween Massacre, October 31 1974
   // ═══════════════════════════════════════════════════════════════
   // MAP 5: FULL "THE HOUSE" STORYLINE — THE BLACKWOOD FAMILY MASSACRE (OCTOBER 31, 1974)
-  // Uncover all 6 pieces of the Blackwood tragedy to shatter the demonic seal locking the World Map!
   {
     id: 5,
-    name: 'Blackwood House — Salem, Massachusetts, USA',
+    name: 'Blackwood House — ' + BLACKWOOD_DEED_LOCATION,
     country: 'United States',
     lat: 42.5195,
     lng: -70.8967,
@@ -403,8 +431,8 @@ export const ROUNDS: GameRound[] = [
     hauntLevel: 4,
     modeBadge: 'The Blackwood House',
     image: HOUSE_EXTERIOR_IMG,
-    totalClues: 6,
-    introHint: 'Enter Blackwood House and uncover every piece of the 1974 tragedy to break the demonic seal.',
+    totalClues: BLACKWOOD_SAFE_DIALS.length + 1,
+    introHint: 'Find four marked notes, open the safe in the living room, then look for the property deed upstairs.',
     dossier:
       'Blackwood House, 14 Derby Harbor Rd, Salem, Massachusetts, USA (42.5195° N, 70.8967° W). On Halloween night 1974, clockmaker Arthur Blackwood tried to summon his drowned daughter Clara back at 3:07 AM. What crawled out of the bathtub slaughtered the entire family.',
     rooms: [
@@ -496,9 +524,9 @@ export const ROUNDS: GameRound[] = [
             clueId: 'h-c1',
             clueRole: 'trail',
             clueTitle: "Evelyn Blackwood's Unsent Letter",
-            clueText: 'ARTHUR LOST HIS MIND AFTER CLARA DROWNED — READ THE NEWSPAPER IN THE LIVING ROOM',
-            clueSubtext:
-              'Written on Oct 29, 1974 in trembling ink. Evelyn begged her sister for help because Arthur kept whispering to the grandfather clock at night.',
+            safeSymbol: 'moon',
+            clueText: 'Little Clara died on 9 October 1974.',
+            clueSubtext: 'Arthur engraved a crescent on her locket. Keep only the day she died.',
           },
           {
             id: 'h-portrait',
@@ -512,9 +540,9 @@ export const ROUNDS: GameRound[] = [
             clueId: 'h-c2',
             clueRole: 'trail',
             clueTitle: '1974 Blackwood Family Photograph',
-            clueText: 'ARTHUR, EVELYN, ELEANOR & LITTLE CLARA — ALL FOUR DEAD INSIDE THIS HOUSE',
-            clueSubtext:
-              'A faded sepia photograph taken weeks before Halloween 1974. Something behind their eyes is no longer human.',
+            safeSymbol: 'key',
+            clueText: 'Arthur, Evelyn, Eleanor and Clara Blackwood on the front porch.',
+            clueSubtext: 'Count the family members named on this photograph.',
           },
           {
             id: 'h-stairs',
@@ -525,9 +553,9 @@ export const ROUNDS: GameRound[] = [
             h: 44,
             kind: 'door',
             targetRoomId: 'house-bedroom',
-            requiresKey: 'bedroom-key',
+            requiresBedroomKey: true,
             lockedMessage:
-              'The Master Bedroom door at the top of the stairs is bolted from the outside. Eleanor hid the brass key somewhere downstairs.',
+              'The Master Bedroom is locked. The brass key is in the safe in the Living Room.',
           },
           {
             id: 'h-door-living',
@@ -570,9 +598,18 @@ export const ROUNDS: GameRound[] = [
             clueId: 'h-c3',
             clueRole: 'trail',
             clueTitle: 'The Local Echo — Nov 1, 1974',
-            clueText: 'FAMILY SLAUGHTERED AT 3:07 AM — CHECK THE 1974 CALENDAR IN THE DINING ROOM',
-            clueSubtext:
-              'The masthead city was torn off. Fresh crimson margin ink directs you behind the 1974 calendar in the Dining Room.',
+            safeSymbol: 'eye',
+            clueText: 'A neighbor heard the grandfather clock stop at 3:07 a.m.',
+            clueSubtext: 'Remember the hour when it stopped. Leave the minutes behind.',
+          },
+          {
+            id: 'h-safe',
+            label: 'Inspect the Lockbox',
+            x: 32,
+            y: 70,
+            w: 8,
+            h: 12,
+            kind: 'safe',
           },
           {
             id: 'h-tv',
@@ -582,7 +619,7 @@ export const ROUNDS: GameRound[] = [
             w: 20,
             h: 26,
             kind: 'scare',
-            scareEntityImg: GHOST_TV_STATIC,
+            scareEntityImg: BLACKWOOD_PANELS.television,
             scareScream: 'tv_banshee',
             scareText: 'THE STATIC SCREAMED AT YOU',
           },
@@ -651,9 +688,9 @@ export const ROUNDS: GameRound[] = [
             clueId: 'h-c4',
             clueRole: 'trail',
             clueTitle: 'October 1974 Wall Calendar',
-            clueText: 'BEDROOM KEY HIDDEN BY THE BATHROOM SINK — DO NOT DISTURB THE BATHTUB',
-            clueSubtext:
-              'October 31 is circled repeatedly in dried blood. Taped behind the page is Eleanor’s hiding spot for the brass Bedroom Key.',
+            safeSymbol: 'clock',
+            clueText: 'The last date circled on the calendar is 31 October 1974.',
+            clueSubtext: 'Keep the last digit of the circled day.',
           },
           {
             id: 'h-cabinet',
@@ -687,7 +724,7 @@ export const ROUNDS: GameRound[] = [
             w: 20,
             h: 28,
             kind: 'scare',
-            scareEntityImg: GHOST_HOLLOW_NUN,
+            scareEntityImg: BLACKWOOD_PANELS.dining,
             scareScream: 'corridor_screech',
             scareText: 'EVELYN NEVER LEFT THE TABLE',
           },
@@ -721,23 +758,6 @@ export const ROUNDS: GameRound[] = [
         stalkerSpot: { x: 74, y: 38, widthPct: 14 },
         hotspots: [
           {
-            id: 'h-medicine',
-            label: 'Search Medicine Bottles by Sink',
-            x: 41,
-            y: 57,
-            w: 18,
-            h: 22,
-            kind: 'clue',
-            artifactType: 'key_note',
-            clueId: 'h-c5',
-            clueRole: 'trail',
-            grantsKey: 'bedroom-key',
-            clueTitle: 'Tarnished Brass Key & Prescription Tag',
-            clueText: 'MASTER BEDROOM KEY OBTAINED — UNLOCK THE FINAL ROOM NOW',
-            clueSubtext:
-              'Hidden behind Arthur’s sedative bottles sits the brass Master Bedroom Key tied to a soaked warning tag.',
-          },
-          {
             id: 'h-mirror',
             label: 'Wipe Foggy Cracked Mirror',
             x: 37,
@@ -749,7 +769,7 @@ export const ROUNDS: GameRound[] = [
             spookyEffect: 'mirror_wipe',
             spookyMessage:
               'You wipe the condensation away... written in dark red across the glass: "DO NOT LOOK AGAIN."',
-            scareEntityImg: GHOST_MIRROR_BRIDE,
+            scareEntityImg: BLACKWOOD_PANELS.mirror,
             scareScream: 'mirror_wail',
             scareText: 'SHE SLAMMED AGAINST THE GLASS',
           },
@@ -774,9 +794,8 @@ export const ROUNDS: GameRound[] = [
             h: 40,
             kind: 'door',
             targetRoomId: 'house-bedroom',
-            requiresKey: 'bedroom-key',
-            lockedMessage:
-              'The door to the Master Bedroom is bolted tight. Search the medicine bottles by the Bathroom sink for the brass key.',
+            requiresBedroomKey: true,
+            lockedMessage: 'The Master Bedroom is locked. The brass key is in the safe in the Living Room.',
           },
           {
             id: 'h-bath-to-dining',
@@ -798,30 +817,28 @@ export const ROUNDS: GameRound[] = [
         stalkerSpot: { x: 63, y: 42, widthPct: 16 },
         hotspots: [
           {
-            id: 'h-diary',
-            label: "Open Eleanor's Diary & Property Deed",
+            id: 'h-deed',
+            label: 'Inspect the Property Deed',
             x: 86,
             y: 72,
             w: 22,
             h: 24,
             kind: 'clue',
-            artifactType: 'diary_deed',
-            clueId: 'h-c6',
+            artifactType: 'property_deed',
+            clueId: BLACKWOOD_DEED_ID,
             clueRole: 'location',
-            clueTitle: "Eleanor's Final Diary & House Deed",
-            clueText: "14 DERBY HARBOR RD · SALEM, MASSACHUSETTS, USA · 42°31'N, 70°53'W",
-            clueSubtext:
-              'Eleanor’s last entry reveals what really came out of the bathtub—and underneath lies the only surviving County Deed naming Salem, Massachusetts.',
+            clueTitle: 'Blackwood Estate Property Deed',
+            clueText: BLACKWOOD_DEED_LOCATION,
           },
           {
             id: 'h-closet',
-            label: 'Peer Into Open Wardrobe',
+            label: 'Open Wardrobe',
             x: 64,
             y: 47,
             w: 22,
             h: 56,
-            kind: 'scare',
-            scareEntityImg: GHOST_CLOSET_STALKER,
+            kind: 'flashlight-scare',
+            scareEntityImg: BLACKWOOD_PANELS.stalker,
             scareScream: 'closet_roar',
             scareText: 'IT LUNGED FROM THE WARDROBE',
           },
@@ -833,7 +850,7 @@ export const ROUNDS: GameRound[] = [
             w: 36,
             h: 20,
             kind: 'scare',
-            scareEntityImg: GHOST_MIRROR_BRIDE,
+            scareEntityImg: BLACKWOOD_PANELS.mirror,
             scareScream: 'mirror_wail',
             scareText: 'SOMETHING GRABBED YOUR ANKLE',
           },

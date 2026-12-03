@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Eye, FileText, KeyRound, RotateCw, X } from 'lucide-react';
+import { Eye, FileText, RotateCw, X } from 'lucide-react';
 import {
+  FAMILY_PHOTO_CORRUPTED,
   FAMILY_PHOTO_NORMAL,
-  GHOST_HOLLOW_NUN,
   type ArtifactType,
 } from '../data/gameData';
 import { soundEngine } from '../lib/audio';
+import { SafeSymbolMark } from './EvidenceEntries';
+import type { DiscoveredClueItem } from './PanoramaStage';
 
 export interface ActiveArtifact {
   artifactType: ArtifactType;
-  title: string;
-  clueText: string;
-  subtext: string;
-  isNew: boolean;
-  isLocationClue: boolean;
-  grantedKey: boolean;
+  clue: DiscoveredClueItem;
 }
 
 interface ArtifactInspectorProps {
@@ -31,16 +28,12 @@ export function ArtifactInspector({
   const [photoCorrupted, setPhotoCorrupted] = useState(false);
   const [newspaperBleeding, setNewspaperBleeding] = useState(false);
   const [calendarFlipped, setCalendarFlipped] = useState(false);
-  const [diaryPage, setDiaryPage] = useState<'diary' | 'deed'>('diary');
-  const [deedHandprint, setDeedHandprint] = useState(false);
 
   // Reset per-artifact interactive state whenever a new item is inspected
   useEffect(() => {
     setPhotoCorrupted(false);
     setNewspaperBleeding(false);
     setCalendarFlipped(false);
-    setDiaryPage('diary');
-    setDeedHandprint(false);
   }, [artifact]);
 
   // Automatic psychological horror triggers inside specific artifacts!
@@ -76,16 +69,6 @@ export function ArtifactInspector({
     onPhotoCorrupted?.();
   };
 
-  const handleOpenDeedPage = () => {
-    setDiaryPage('deed');
-    if (!deedHandprint) {
-      setTimeout(() => {
-        setDeedHandprint(true);
-        soundEngine.playEerieBreath();
-      }, 700);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
@@ -105,85 +88,31 @@ export function ArtifactInspector({
           <X className="w-5 h-5" />
         </button>
 
+        {artifact.clue.safeSymbol && (
+          <div className="mb-2 rounded border border-stone-500 bg-[#efe4cb] p-3 text-stone-950 sm:p-4">
+            <h2 className="flex items-center gap-2 font-serif text-base font-bold">
+              <SafeSymbolMark symbol={artifact.clue.safeSymbol} />
+              {artifact.clue.title}
+            </h2>
+            <p className="mt-1 text-sm">{artifact.clue.text}</p>
+            <p className="mt-1 text-sm italic text-stone-700">{artifact.clue.hint}</p>
+          </div>
+        )}
+
         {/* ==================== 1. CURSED 1974 BLACKWOOD FAMILY PHOTOGRAPH ==================== */}
         {artifact.artifactType === 'family_photo' && (
           <div className="bg-[#e6dcc8] text-zinc-900 p-4 sm:p-6 rounded-sm shadow-[0_30px_90px_rgba(0,0,0,0.98)] border border-stone-500/70">
             <div className="relative overflow-hidden bg-black border-2 border-stone-700/80 aspect-[4/3]">
-              {/* Base authentic 1974 sepia family photograph */}
               <img
                 src={FAMILY_PHOTO_NORMAL}
                 alt="1974 Blackwood Family Photograph"
-                referrerPolicy="no-referrer"
-                className={`w-full h-full object-cover transition-all duration-150 ${
-                  photoCorrupted ? 'photo-corrupt-spasm' : 'sepia-[0.2] contrast-105'
-                }`}
+                className="h-full w-full object-cover"
               />
-
-              {/* HORROR MORPH OVERLAY: Hollowed black eye sockets, dripping blood, screaming mouths & 5th shadow! */}
-              {photoCorrupted && (
-                <div className="absolute inset-0 pointer-events-none">
-                  {/* Looming 5th dark figure behind the porch */}
-                  <img
-                    src={GHOST_HOLLOW_NUN}
-                    alt=""
-                    className="embedded-entity absolute left-[38%] top-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 opacity-80"
-                  />
-
-                  {/* Precision SVG hollow eyes, blood tears & stretched mouths aligned to the 4 family members */}
-                  <svg
-                    viewBox="0 0 400 300"
-                    className="absolute inset-0 w-full h-full"
-                    preserveAspectRatio="none"
-                  >
-                    {/* Father Arthur (x~114, y~50) */}
-                    <ellipse cx="109" cy="48" rx="4.2" ry="3.4" fill="#050203" />
-                    <ellipse cx="120" cy="48" rx="4.2" ry="3.4" fill="#050203" />
-                    <path d="M108 50 L107 78 M120 50 L121 74" stroke="#58080f" strokeWidth="2.2" opacity="0.9" />
-                    <ellipse cx="114.5" cy="61" rx="5.5" ry="7.2" fill="#080203" />
-
-                    {/* Mother Evelyn (x~184, y~67) */}
-                    <ellipse cx="179" cy="65" rx="3.8" ry="3.2" fill="#050203" />
-                    <ellipse cx="189" cy="65" rx="3.8" ry="3.2" fill="#050203" />
-                    <path d="M179 67 L178 96 M189 67 L190 92" stroke="#6b0a12" strokeWidth="2.2" opacity="0.92" />
-                    <ellipse cx="184" cy="77" rx="4.8" ry="7.8" fill="#080203" />
-
-                    {/* Eldest Daughter Eleanor (x~238, y~81) */}
-                    <ellipse cx="233" cy="79" rx="3.5" ry="3" fill="#050203" />
-                    <ellipse cx="243" cy="79" rx="3.5" ry="3" fill="#050203" />
-                    <path d="M233 81 L232 108 M243 81 L244 104" stroke="#6b0a12" strokeWidth="2" opacity="0.9" />
-                    <ellipse cx="238" cy="91" rx="4.6" ry="6.8" fill="#080203" />
-
-                    {/* Little Clara holding porcelain doll (x~284, y~135) */}
-                    <ellipse cx="280" cy="133" rx="3.2" ry="2.8" fill="#050203" />
-                    <ellipse cx="288" cy="133" rx="3.2" ry="2.8" fill="#050203" />
-                    <path d="M280 135 L279 160 M288 135 L289 158" stroke="#7f0c16" strokeWidth="2" opacity="0.95" />
-                    <ellipse cx="284" cy="144" rx="4" ry="6" fill="#080203" />
-
-                    {/* Violent claw scratches across the photograph emulsion */}
-                    <path
-                      d="M42 22 L355 245 M56 14 L362 228 M72 10 L372 214"
-                      stroke="#4a0404"
-                      strokeWidth="2.8"
-                      opacity="0.72"
-                    />
-                    <path
-                      d="M348 34 L68 265"
-                      stroke="#2a0202"
-                      strokeWidth="3.5"
-                      opacity="0.65"
-                    />
-                  </svg>
-
-                  {/* Crimson smear vignette */}
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background:
-                        'radial-gradient(circle at center, transparent 35%, rgba(65, 4, 12, 0.72) 100%)',
-                    }}
-                  />
-                </div>
-              )}
+              <img
+                src={FAMILY_PHOTO_CORRUPTED}
+                alt=""
+                className={'absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none ' + (photoCorrupted ? 'opacity-100' : 'opacity-0')}
+              />
             </div>
 
             {/* Handwritten photo margin caption */}
@@ -292,7 +221,7 @@ export function ArtifactInspector({
                 Scrawled in trembling red ink along the bottom margin:
               </div>
               <p className="font-serif italic text-sm sm:text-base font-bold text-red-950 mt-1">
-                &ldquo;The police lied. Clara came out of the black water at 3:07 AM. I hid our final note behind the 1974 CALENDAR in the DINING ROOM. Whatever you do, DO NOT TOUCH THE TV.&rdquo; — Eleanor
+                &ldquo;The police lied. Clara came out of the black water at 3:07 AM. The dining room calendar still hangs where I left it. Whatever you do, DO NOT TOUCH THE TV.&rdquo; — Eleanor
               </p>
             </div>
 
@@ -334,7 +263,7 @@ export function ArtifactInspector({
                 Last night I heard wet footsteps pacing upstairs when we were all downstairs. The bathwater turned pitch black on its own. Even our family portrait in the Foyer doesn&apos;t look like us anymore.
               </p>
               <p className="font-bold text-red-950">
-                If anything happens to us, read the newspaper clippings in the Living Room to the right—and look closely at our portrait on the wall.
+                I left the crescent note with this letter. Arthur kept the lockbox beneath the television in the Living Room.
               </p>
               <p className="text-right font-bold">— Evelyn</p>
             </div>
@@ -360,7 +289,7 @@ export function ArtifactInspector({
                   {calendarFlipped ? 'Cardboard Backing · Hidden Note' : 'Blackwood Dining Room Wall'}
                 </div>
                 <h3 className="font-serif text-2xl font-black text-stone-950">
-                  {calendarFlipped ? "Eleanor's Taped Warning" : 'OCTOBER 1974'}
+                  {calendarFlipped ? "Eleanor's Taped Note" : 'OCTOBER 1974'}
                 </h3>
               </div>
               <button
@@ -426,7 +355,7 @@ export function ArtifactInspector({
                   &ldquo;If someone ever comes searching for us:&rdquo;
                 </p>
                 <p>
-                  Father bolted my Master Bedroom door so I couldn&apos;t escape. Before he locked me upstairs, I slipped the tarnished brass <strong>MASTER BEDROOM KEY</strong> behind the amber medicine bottles by the <strong>BATHROOM SINK</strong>.
+                  Arthur locked the bedroom key in his little safe under the television. He engraved each wheel with the same mark he left on our notes.
                 </p>
                 <p className="text-red-900 font-bold">
                   Do NOT look into the dark bathtub—Clara is still in the water. And never look twice into the bathroom mirror.
@@ -446,159 +375,31 @@ export function ArtifactInspector({
           </div>
         )}
 
-        {/* ==================== 5. BRASS KEY & PRESCRIPTION TAG (BATHROOM) ==================== */}
-        {artifact.artifactType === 'key_note' && (
-          <div className="bg-zinc-950 text-zinc-100 p-6 sm:p-7 rounded-xl border border-amber-800/50 shadow-[0_30px_90px_rgba(0,0,0,0.98)]">
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-              <div className="w-12 h-12 rounded-xl bg-amber-950/70 border border-amber-700/60 flex items-center justify-center shrink-0">
-                <KeyRound className="w-6 h-6 text-amber-400" />
-              </div>
+        {artifact.artifactType === 'property_deed' && (
+          <article className="rounded-sm border-2 border-stone-700 bg-[#efe6d0] p-5 text-stone-950 shadow-2xl sm:p-8">
+            <div className="flex items-center gap-3 border-b border-stone-600 pb-4">
+              <FileText className="h-6 w-6 shrink-0 text-red-900" aria-hidden="true" />
+              <h2 className="font-serif text-xl font-bold">{artifact.clue.title}</h2>
+            </div>
+            <dl className="my-5 space-y-3 text-sm">
               <div>
-                <div className="font-mono-data text-[11px] uppercase tracking-widest text-amber-400">
-                  Key Obtained · Unlocks Master Bedroom
-                </div>
-                <h3 className="font-display text-xl font-bold text-zinc-100">
-                  Tarnished Brass Skeleton Key
-                </h3>
+                <dt className="font-semibold text-stone-700">Owner of record</dt>
+                <dd>Arthur &amp; Evelyn Blackwood</dd>
               </div>
-            </div>
-
-            <div className="mt-5 p-4 bg-[#e3d7bc] text-stone-900 rounded-sm border border-stone-600 font-serif">
-              <div className="text-[10px] font-mono-data uppercase tracking-widest text-stone-600 border-b border-stone-400 pb-1.5">
-                Prescription Label · Rx #40819 · Oct 1974
+              <div className="border border-red-900/40 bg-red-950/5 p-3">
+                <dt className="font-semibold text-stone-700">Registered location</dt>
+                <dd className="mt-1 text-lg font-bold text-red-950">{artifact.clue.text}</dd>
               </div>
-              <p className="text-sm mt-2.5 leading-relaxed">
-                <strong>Patient:</strong> Arthur Blackwood — Heavy Sedative (Refused Dosage).
-              </p>
-              <p className="italic text-sm text-red-950 font-bold mt-2">
-                Tied with damp twine to the bottle neck is the brass key to the Master Bedroom. Eleanor&apos;s diary and the house deed are still locked inside that room.
-              </p>
-            </div>
-
-            <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-zinc-950 text-xs font-bold cursor-pointer transition-colors"
-              >
-                Pocket Brass Key
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ==================== 6. ELEANOR'S DIARY + SALEM PROPERTY DEED (FINAL CLUE!) ==================== */}
-        {artifact.artifactType === 'diary_deed' && (
-          <div className="relative bg-[#e6dac0] text-stone-900 p-5 sm:p-7 rounded-sm shadow-[0_30px_90px_rgba(0,0,0,0.98)] border border-stone-600 overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-stone-800 pb-3">
-              <div>
-                <div className="font-mono-data text-[11px] uppercase tracking-widest text-red-900 font-bold">
-                  Final Truth · Breaks the Demonic Seal
-                </div>
-                <h3 className="font-serif text-xl sm:text-2xl font-black text-stone-950">
-                  {diaryPage === 'diary'
-                    ? "Eleanor Blackwood's Final Entry"
-                    : 'Essex County Property Deed'}
-                </h3>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setDiaryPage('diary')}
-                  className={`px-3 py-1.5 rounded text-xs font-semibold cursor-pointer transition-colors ${
-                    diaryPage === 'diary'
-                      ? 'bg-stone-900 text-stone-100'
-                      : 'bg-stone-300 text-stone-800 hover:bg-stone-400'
-                  }`}
-                >
-                  Diary Entry
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenDeedPage}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold cursor-pointer transition-colors ${
-                    diaryPage === 'deed'
-                      ? 'bg-red-950 text-red-50'
-                      : 'bg-red-900/20 text-red-950 border border-red-900/40 hover:bg-red-900/30'
-                  }`}
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Property Deed (Location)</span>
-                </button>
-              </div>
-            </div>
-
-            {diaryPage === 'diary' ? (
-              <div className="mt-4 font-serif italic text-sm sm:text-base leading-relaxed space-y-3 text-stone-900">
-                <div className="font-mono-data not-italic text-xs text-stone-600">
-                  October 31, 1974 — 3:07 A.M.
-                </div>
-                <p>
-                  The grandfather clock downstairs just struck twice and shattered the silence. Lightning turned the whole room white. When Father opened the bathroom door to call Clara back, the thing that climbed out of the black tub wore my little sister&apos;s face—but its eyes were empty pits.
-                </p>
-                <p>
-                  Mother screamed from the Dining Room and then went silent. Now wet fingernails are scraping against my wardrobe door. I shoved the county house deed underneath this diary page so whoever gets trapped inside next can find where this house really stands and escape the curse.
-                </p>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={handleOpenDeedPage}
-                    className="px-4 py-2 rounded bg-red-950 hover:bg-red-900 text-red-50 not-italic text-xs font-bold cursor-pointer transition-colors"
-                  >
-                    Turn Page to Inspect Property Deed →
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-4 relative p-5 bg-[#efe6d0] border-2 border-stone-800/70 font-mono-data text-xs sm:text-sm space-y-3">
-                <div className="text-center border-b border-stone-600 pb-2">
-                  <div className="text-[10px] tracking-[0.25em] uppercase text-stone-600">
-                    Commonwealth of Massachusetts · Registry of Deeds
-                  </div>
-                  <div className="font-serif text-lg font-black text-stone-950 mt-0.5">
-                    CERTIFICATE OF TITLE — BLACKWOOD ESTATE
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-stone-900">
-                  <div>
-                    <span className="text-[10px] text-stone-600 block">OWNER OF RECORD</span>
-                    <span className="font-bold">Arthur &amp; Evelyn Blackwood</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-stone-600 block">MUNICIPALITY</span>
-                    <span className="font-bold text-red-900">SALEM, MASSACHUSETTS, USA</span>
-                  </div>
-                  <div className="sm:col-span-2 p-3 bg-red-950/10 border border-red-900/50 rounded">
-                    <span className="text-[10px] text-red-900 block font-bold">
-                      VERIFIED LOCATION ADDRESS &amp; SURVEY COORDINATES
-                    </span>
-                    <span className="text-sm sm:text-base font-black text-red-950">
-                      14 DERBY HARBOR RD · SALEM, MASSACHUSETTS, USA · 42°31&apos;N, 70°53&apos;W
-                    </span>
-                  </div>
-                </div>
-                <p className="font-serif italic text-xs text-red-950 font-bold">
-                  Fresh wet ink drips across the seal: &ldquo;The demonic seal is broken. Pin our house on the map... I am right behind you.&rdquo;
-                </p>
-
-                {deedHandprint && (
-                  <div className="absolute right-3 bottom-2 text-red-900/25 font-display text-6xl font-black select-none pointer-events-none rotate-[-14deg]">
-                    3:07
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2 rounded bg-stone-900 hover:bg-red-950 text-stone-100 text-xs font-bold cursor-pointer transition-colors"
-              >
-                Close Diary &amp; Open World Map
-              </button>
-            </div>
-          </div>
+            </dl>
+            <p className="text-sm">Location recorded. Open the world map to place your pin.</p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-4 rounded bg-stone-900 px-4 py-2 text-sm font-bold text-stone-100 hover:bg-red-950"
+            >
+              Put Down Deed
+            </button>
+          </article>
         )}
 
         {/* ==================== 7. MAP 4 CORRODED ASYLUM PLAQUE ==================== */}
